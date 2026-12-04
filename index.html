@@ -160,7 +160,7 @@ window.dash = (function () {
       <label class="mk-tog"><input type="checkbox" data-series="fed_rate" checked><span class="mk-sw mk-dash" data-sw="fed_rate"></span>Fed funds rate (right axis)</label>
     </div>
     <div class="mk-chart" id="mk-chart" data-draw="chart" data-source="monthly yearly">—</div>
-    <p class="mk-note">In “Growth of $100” the left axis is logarithmic, so equal distances mean equal % moves. “Price” shows each series in its own panel with its own scale, so short periods still show every move. “Growth of $100” starts each asset at 100 at its first value in the chosen years (Bitcoin data begins May 2016, oil January 1986). Yearly view uses each year’s last month for prices and the yearly average for the Fed rate. Gold and oil (WTI crude) are monthly average prices. Candles show each month’s (or year’s) open, high, low and close from Yahoo Finance; gold and oil candles use futures prices (GC=F, CL=F).</p>
+    <p class="mk-note">In “Growth of $100” the left axis is logarithmic, so equal distances mean equal % moves. “Price” draws every line on its own scale in the same chart, so each line’s ups and downs are visible even over one year; hover to read the actual prices (the Fed rate uses the right axis). “Growth of $100” starts each asset at 100 at its first value in the chosen years (Bitcoin data begins May 2016, oil January 1986). Yearly view uses each year’s last month for prices and the yearly average for the Fed rate. Gold and oil (WTI crude) are monthly average prices. Candles show each month’s (or year’s) open, high, low and close from Yahoo Finance; gold and oil candles use futures prices (GC=F, CL=F).</p>
   </section>
 
   <section class="mk-panel" id="mk-years">
@@ -337,77 +337,75 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
     return {status: 'ok', rows: d.data.map((r) => ({date: new Date(Date.UTC(r.year, 11, 31)), year: r.year, sp500: r.sp500, gold: r.gold, bitcoin: r.bitcoin, oil: r.oil, fed_rate: r.fed_rate}))};
   }
 
-  // A few clean ticks for a log axis: 1-2-5 steps, thinned to at most 5 labels.
-  const logTicks = ([d0, d1]) => {
-    const make = (steps) => { const out = []; for (let k = Math.floor(Math.log10(d0)); k <= Math.ceil(Math.log10(d1)); k++) for (const s of steps) { const v = s * 10 ** k; if (v >= d0 && v <= d1) out.push(v); } return out; };
-    for (const steps of [[1, 2, 5], [1, 3], [1]]) { const v = make(steps); if (v.length <= 5) return v; }
-    const v = make([1]); return v.filter((_, i) => i % Math.ceil(v.length / 5) === 0);
-  };
-
-  // Price view: one small chart per series, each with its own scale, sharing the time axis.
-  function drawPanels(el, rows, W, lo, hi) {
+  // Price view: all series in ONE chart, each line stretched to its own range so every move shows.
+  // The Fed rate keeps its real % axis on the right; hover shows real prices.
+  function drawOverlay(el, rows, W, lo, hi) {
     const list = MK.series.filter((s) => MK.on[s.k] && rows.some((r) => r[s.k] != null && (s.k === 'fed_rate' || r[s.k] > 0)));
     if (!list.length) { el.textContent = 'Turn on at least one series.'; return; }
-    const PH = W < 520 ? 90 : 110, gap = 26, m = {t: 20, r: 16, b: 28, l: 62};
-    const H = m.t + list.length * PH + (list.length - 1) * gap + m.b;
+    const H = W < 520 ? 300 : 420;
+    const hasFed = list.some((s) => s.k === 'fed_rate');
+    const m = {t: 12, r: hasFed ? 44 : 14, b: 28, l: 14};
     const x = d3.scaleUtc().domain(d3.extent(rows, (r) => r.date)).range([m.l, W - m.r]);
-    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
-      .attr('aria-label', `${MK.freq === 'M' ? 'Monthly' : 'Yearly'} prices, each series on its own scale, ${lo}–${hi}`);
-    const nowISO = new Date().toISOString();
-    const isOpen = (r) => r && (MK.freq === 'M' ? r.date.toISOString().slice(0, 7) === nowISO.slice(0, 7) : r.date.getUTCFullYear() === +nowISO.slice(0, 4));
     const ok = (s, v) => v != null && (s.k === 'fed_rate' || v > 0);
     const priceFmt = (k, v) => (k === 'fed_rate' ? v.toFixed(2) + '%' : '$' + d3.format(k === 'oil' || v < 100 ? ',.2f' : ',.0f')(v));
-    const panels = list.map((s, i) => {
-      const top = m.t + i * (PH + gap);
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+      .attr('aria-label', `${MK.freq === 'M' ? 'Monthly' : 'Yearly'} prices, ${lo}–${hi}, each line on its own scale, Fed funds rate on the right axis`);
+    for (let i = 0; i <= 4; i++) {
+      const yy = m.t + (H - m.t - m.b) * i / 4;
+      svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', yy).attr('y2', yy).attr('stroke', 'var(--cds-chart-grid, rgba(128,128,128,.2))');
+    }
+    const scales = {};
+    for (const s of list) {
       const vals = rows.map((r) => r[s.k]).filter((v) => ok(s, v));
       const [a, b] = d3.extent(vals);
-      const useLog = s.k !== 'fed_rate' && b / a > 8;
-      const pad = (b - a) * 0.1 || Math.abs(a) * 0.05 || 0.5;
-      const y = (useLog ? d3.scaleLog().domain([a / 1.1, b * 1.1]) : d3.scaleLinear().domain([s.k === 'fed_rate' ? Math.max(0, a - pad) : a - pad, b + pad]))
-        .range([top + PH, top]);
-      const tickFmt = s.k === 'fed_rate' ? (v) => v + '%' : (v) => '$' + d3.format('~s')(v);
-      const ax = svg.append('g').attr('transform', `translate(${m.l},0)`)
-        .call(d3.axisLeft(y).tickFormat(tickFmt).tickSize(-(W - m.l - m.r)).tickValues(useLog ? logTicks(y.domain()) : y.ticks(4)));
-      ax.select('.domain').remove();
-      ax.selectAll('.tick line').attr('stroke', 'var(--cds-chart-grid, rgba(128,128,128,.2))');
-      ax.selectAll('text').attr('fill', 'var(--cds-chart-axis, currentColor)');
-      const last = [...rows].reverse().find((r) => ok(s, r[s.k]));
-      svg.append('text').attr('x', m.l).attr('y', top - 7).attr('fill', s.color).attr('font-size', 12).attr('font-weight', 600)
-        .text(s.name + (last ? '  ' + priceFmt(s.k, last[s.k]) : '') + (useLog ? '  (log scale)' : ''));
+      if (s.k === 'fed_rate') { scales[s.k] = d3.scaleLinear().domain([0, (b || 1) * 1.1]).range([H - m.b, m.t]).nice(); continue; }
+      const useLog = b / a > 8;
+      const pad = (b - a) * 0.06 || a * 0.05 || 1;
+      scales[s.k] = (useLog ? d3.scaleLog().domain([a / 1.08, b * 1.08]) : d3.scaleLinear().domain([a - pad, b + pad])).range([H - m.b, m.t]);
+    }
+    const xa = svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(W / 90))).tickSizeOuter(0));
+    xa.selectAll('line,path').attr('stroke', 'var(--cds-chart-axis, currentColor)');
+    xa.selectAll('text').attr('fill', 'var(--cds-chart-axis, currentColor)');
+    if (hasFed) {
+      const ra = svg.append('g').attr('transform', `translate(${W - m.r},0)`).call(d3.axisRight(scales.fed_rate).ticks(5).tickFormat((d) => d + '%'));
+      ra.select('.domain').remove();
+      ra.selectAll('line').attr('stroke', 'var(--cds-chart-axis, currentColor)');
+      ra.selectAll('text').attr('fill', MK.color('fed_rate'));
+    }
+    for (const s of list) {
+      const y = scales[s.k];
       svg.append('path').datum(rows).attr('fill', 'none').attr('stroke', s.color).attr('stroke-width', 2.2)
         .attr('stroke-dasharray', s.k === 'fed_rate' ? '6 4' : null).attr('stroke-linejoin', 'round')
         .attr('d', d3.line().defined((r) => ok(s, r[s.k])).x((r) => x(r.date)).y((r) => y(r[s.k])));
-      const lastRow = rows[rows.length - 1];
-      if (isOpen(lastRow) && ok(s, lastRow[s.k])) {
-        svg.append('circle').attr('class', 'mk-pulse').attr('cx', x(lastRow.date)).attr('cy', y(lastRow[s.k])).attr('r', 4).attr('fill', s.color);
-        svg.append('circle').attr('cx', x(lastRow.date)).attr('cy', y(lastRow[s.k])).attr('r', 4).attr('fill', s.color).attr('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
-      }
-      return {s, y};
-    });
-    const xa = svg.append('g').attr('transform', `translate(0,${H - m.b})`)
-      .call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(W / 90))).tickSizeOuter(0));
-    xa.selectAll('line,path').attr('stroke', 'var(--cds-chart-axis, currentColor)');
-    xa.selectAll('text').attr('fill', 'var(--cds-chart-axis, currentColor)');
-
+    }
+    const nowISO = new Date().toISOString();
+    const isOpen = (r) => r && (MK.freq === 'M' ? r.date.toISOString().slice(0, 7) === nowISO.slice(0, 7) : r.date.getUTCFullYear() === +nowISO.slice(0, 4));
+    const lastRow = rows[rows.length - 1];
+    if (isOpen(lastRow)) for (const s of list) {
+      if (!ok(s, lastRow[s.k])) continue;
+      const cy = scales[s.k](lastRow[s.k]);
+      svg.append('circle').attr('class', 'mk-pulse').attr('cx', x(lastRow.date)).attr('cy', cy).attr('r', 4).attr('fill', s.color);
+      svg.append('circle').attr('cx', x(lastRow.date)).attr('cy', cy).attr('r', 4).attr('fill', s.color).attr('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
+    }
     const rule = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--cds-chart-axis, currentColor)').attr('stroke-opacity', .4).attr('display', 'none');
     const dots = svg.append('g').attr('display', 'none');
     const tip = document.createElement('div'); tip.className = 'mk-tip'; tip.hidden = true; el.appendChild(tip);
     const fmtDate = MK.freq === 'M' ? d3.utcFormat('%b %Y') : d3.utcFormat('%Y');
     const bis = d3.bisector((r) => r.date).center;
     const show = (event) => {
-      const [px, py] = d3.pointer(event, svg.node());
+      const [px] = d3.pointer(event, svg.node());
       const r = rows[bis(rows, x.invert(px))];
       if (!r) return;
       const cx = x(r.date);
       rule.attr('x1', cx).attr('x2', cx).attr('display', null);
-      dots.attr('display', null).selectAll('circle').data(panels.filter((p) => ok(p.s, r[p.s.k])), (p) => p.s.k).join('circle')
-        .attr('r', 4).attr('fill', (p) => p.s.color).attr('stroke', 'var(--color-panel)').attr('stroke-width', 1.5)
-        .attr('cx', cx).attr('cy', (p) => p.y(r[p.s.k]));
+      dots.attr('display', null).selectAll('circle').data(list.filter((s) => ok(s, r[s.k])), (s) => s.k).join('circle')
+        .attr('r', 4).attr('fill', (s) => s.color).attr('stroke', 'var(--color-panel)').attr('stroke-width', 1.5)
+        .attr('cx', cx).attr('cy', (s) => scales[s.k](r[s.k]));
       tip.replaceChildren();
       const h = document.createElement('div'); h.style.fontWeight = '600'; h.style.marginBottom = '4px';
       h.textContent = fmtDate(r.date) + (isOpen(r) ? (MK.freq === 'M' ? ' · open month, live' : ' (to date, live)') : '');
       tip.appendChild(h);
-      for (const {s} of panels) {
+      for (const s of list) {
         const row = document.createElement('div'); row.className = 'mk-tr';
         const a = document.createElement('span'); const dot = document.createElement('i'); dot.style.background = s.color; a.append(dot, s.name);
         const b = document.createElement('span'); b.textContent = ok(s, r[s.k]) ? priceFmt(s.k, r[s.k]) : 'no data';
@@ -417,7 +415,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
       const tw = tip.offsetWidth, th = tip.offsetHeight;
       let left = cx + 14; if (left + tw > W) left = cx - tw - 14; if (left < 0) left = 0;
       tip.style.left = left + 'px';
-      tip.style.top = Math.max(0, Math.min(H - th, py - th / 2)) + 'px';
+      tip.style.top = Math.max(0, Math.min(H - th, m.t + 4)) + 'px';
     };
     svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', Math.max(0, W - m.l - m.r)).attr('height', H - m.t - m.b)
       .attr('fill', 'transparent').style('cursor', 'crosshair')
@@ -445,7 +443,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
     const m = {t: 12, r: MK.on.fed_rate ? 44 : 14, b: 28, l: 54};
     el.replaceChildren();
     if (!rows.length) { el.textContent = 'No data in the chosen years.'; return; }
-    if (!growth) return drawPanels(el, rows, W, lo, hi);
+    if (!growth) return drawOverlay(el, rows, W, lo, hi);
 
     const x = d3.scaleUtc().domain(d3.extent(rows, (r) => r.date)).range([m.l, W - m.r]);
     const shownAssets = ASSETS.filter((k) => MK.on[k]);
