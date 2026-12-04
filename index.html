@@ -144,11 +144,11 @@ window.dash = (function () {
       <select class="dash-select" data-candle aria-label="Candle series" hidden><option value="sp500">S&amp;P 500</option><option value="gold">Gold</option><option value="bitcoin">Bitcoin</option><option value="oil">Oil (WTI)</option></select>
       <label class="mk-range">From
         <select class="dash-select" data-year="from" aria-label="From year">
-          <option>2000</option><option>2001</option><option>2002</option><option>2003</option><option>2004</option><option>2005</option><option>2006</option><option>2007</option><option>2008</option><option>2009</option><option>2010</option><option>2011</option><option>2012</option><option>2013</option><option>2014</option><option>2015</option><option>2016</option><option>2017</option><option>2018</option><option>2019</option><option>2020</option><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option>2026</option>
+          <option>1984</option><option>1985</option><option>1986</option><option>1987</option><option>1988</option><option>1989</option><option>1990</option><option>1991</option><option>1992</option><option>1993</option><option>1994</option><option>1995</option><option>1996</option><option>1997</option><option>1998</option><option>1999</option><option>2000</option><option>2001</option><option>2002</option><option>2003</option><option>2004</option><option>2005</option><option>2006</option><option>2007</option><option>2008</option><option>2009</option><option>2010</option><option>2011</option><option>2012</option><option>2013</option><option>2014</option><option>2015</option><option>2016</option><option>2017</option><option>2018</option><option>2019</option><option>2020</option><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option>2026</option>
         </select>
         to
         <select class="dash-select" data-year="to" aria-label="To year">
-          <option>2000</option><option>2001</option><option>2002</option><option>2003</option><option>2004</option><option>2005</option><option>2006</option><option>2007</option><option>2008</option><option>2009</option><option>2010</option><option>2011</option><option>2012</option><option>2013</option><option>2014</option><option>2015</option><option>2016</option><option>2017</option><option>2018</option><option>2019</option><option>2020</option><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option selected>2026</option>
+          <option>1984</option><option>1985</option><option>1986</option><option>1987</option><option>1988</option><option>1989</option><option>1990</option><option>1991</option><option>1992</option><option>1993</option><option>1994</option><option>1995</option><option>1996</option><option>1997</option><option>1998</option><option>1999</option><option>2000</option><option>2001</option><option>2002</option><option>2003</option><option>2004</option><option>2005</option><option>2006</option><option>2007</option><option>2008</option><option>2009</option><option>2010</option><option>2011</option><option>2012</option><option>2013</option><option>2014</option><option>2015</option><option>2016</option><option>2017</option><option>2018</option><option>2019</option><option>2020</option><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option selected>2026</option>
         </select>
       </label>
     </div>
@@ -160,7 +160,7 @@ window.dash = (function () {
       <label class="mk-tog"><input type="checkbox" data-series="fed_rate" checked><span class="mk-sw mk-dash" data-sw="fed_rate"></span>Fed funds rate (right axis)</label>
     </div>
     <div class="mk-chart" id="mk-chart" data-draw="chart" data-source="monthly yearly">—</div>
-    <p class="mk-note">Left axis is logarithmic, so equal distances mean equal % moves. “Growth of $100” starts each asset at 100 at its first value in the chosen years (Bitcoin data begins May 2016). Yearly view uses each year’s last month for prices and the yearly average for the Fed rate. Gold and oil (WTI crude) are monthly average prices. Candles show each month’s (or year’s) open, high, low and close from Yahoo Finance; gold and oil candles use futures prices (GC=F, CL=F).</p>
+    <p class="mk-note">Left axis is logarithmic, so equal distances mean equal % moves. “Growth of $100” starts each asset at 100 at its first value in the chosen years (Bitcoin data begins May 2016, oil January 1986). Yearly view uses each year’s last month for prices and the yearly average for the Fed rate. Gold and oil (WTI crude) are monthly average prices. Candles show each month’s (or year’s) open, high, low and close from Yahoo Finance; gold and oil candles use futures prices (GC=F, CL=F).</p>
   </section>
 
   <section class="mk-panel" id="mk-years">
@@ -177,7 +177,7 @@ window.dash = (function () {
 
 <script>
 window.MK = {
-  freq: 'M', view: 'growth', from: 2000, to: 2026,
+  freq: 'M', view: 'growth', from: 1984, to: 2026,
   on: {sp500: true, gold: true, bitcoin: true, oil: true, fed_rate: true},
   series: [
     {k: 'sp500', name: 'S&P 500', color: '#3b7dd8'},

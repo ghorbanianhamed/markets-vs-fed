@@ -1,4 +1,4 @@
-"""Refresh data/markets_monthly.csv with the latest market data.
+"""Refresh data/markets_monthly.csv (from 1984) with the latest market data.
 
 Run by .github/workflows/update-data.yml every few hours (free on public repos).
 Only recent months are rewritten; older history in the CSV is kept as is.
@@ -28,6 +28,7 @@ from pathlib import Path
 
 CSV_PATH = Path(__file__).resolve().parent.parent / "data" / "markets_monthly.csv"
 OHLC_PATH = CSV_PATH.parent / "markets_ohlc.csv"
+START_YEAR = 1984
 OHLC_SYMBOLS = {"sp500": "^GSPC", "gold": "GC=F", "bitcoin": "BTC-USD", "oil": "CL=F"}
 COLS = ["date", "sp500", "gold", "bitcoin", "oil", "fed_rate"]
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={}&cosd={}"
@@ -66,7 +67,7 @@ def yahoo(symbol):
 def yahoo_monthly(symbol):
     """Monthly open/high/low/close bars since 2000 for a Yahoo Finance symbol."""
     url = ("https://query1.finance.yahoo.com/v8/finance/chart/" + urllib.parse.quote(symbol)
-           + f"?period1=946684800&period2={int(time.time())}&interval=1mo")
+           + f"?period1={int(dt.datetime(START_YEAR, 1, 1, tzinfo=dt.timezone.utc).timestamp())}&period2={int(time.time())}&interval=1mo")
     res = json.loads(get(url))["chart"]["result"][0]
     offset = res.get("meta", {}).get("gmtoffset", 0) or 0
     q = res["indicators"]["quote"][0]
@@ -109,6 +110,34 @@ def update_ohlc():
         print("wrote", OHLC_PATH)
 
 
+def backfill(rows):
+    """Fill EMPTY cells for the long history (from START_YEAR); existing values are never changed.
+    S&P 500 month-end close: Yahoo ^GSPC monthly bars. Fed rate: FRED FEDFUNDS.
+    Oil: FRED WTISPLC (monthly average WTI spot). Gold: datasets/gold-prices monthly."""
+    since = f"{START_YEAR}-01-01"
+    sources = {}
+    def attempt(col, fn):
+        try:
+            sources[col] = fn()
+            print(f"backfill {col}: {len(sources[col])} months")
+        except Exception as e:
+            print(f"backfill {col}: skipped ({e})", file=sys.stderr)
+    needs = lambda col: any(r.get(col, "") == "" for k, r in rows.items() if k < "2000-01")
+    if needs("sp500"):
+        attempt("sp500", lambda: {m: b[3] for m, b in yahoo_monthly("^GSPC").items()})
+    if needs("fed_rate"):
+        attempt("fed_rate", lambda: by_month(series(get(FRED.format("FEDFUNDS", since))), "mean"))
+    if needs("oil"):
+        attempt("oil", lambda: by_month(series(get(FRED.format("WTISPLC", since))), "mean"))
+    if needs("gold"):
+        attempt("gold", lambda: by_month(series(get(GOLD_MONTHLY)), "mean"))
+    cur = dt.date.today().isoformat()[:7]
+    for col, values in sources.items():
+        for month, v in values.items():
+            if month in rows and month < cur and rows[month].get(col, "") == "":
+                rows[month][col] = f"{v:.2f}" if col == "fed_rate" else f"{v:.4f}".rstrip("0").rstrip(".")
+
+
 def by_month(points, how):
     groups = {}
     for d, v in points:
@@ -128,7 +157,7 @@ def main():
     start = dt.date(today.year - 1, today.month, 1)
     rows = {r["date"][:7]: r for r in csv.DictReader(open(CSV_PATH, newline=""))}
 
-    y, m = 2000, 1
+    y, m = START_YEAR, 1
     while (y, m) <= (today.year, today.month):
         key = f"{y:04d}-{m:02d}"
         if key not in rows:
@@ -181,6 +210,8 @@ def main():
                 print(f"{symbol} live: {price}")
         except Exception as e:  # fall back to the latest daily value from FRED
             print(f"{symbol} live: skipped ({e})", file=sys.stderr)
+
+    backfill(rows)
 
     for col, values in updates.items():
         for month, v in values.items():

@@ -1,6 +1,6 @@
-# Markets vs the Fed — S&P 500, Gold, Bitcoin, Oil & the Fed funds rate (2000–2026)
+# Markets vs the Fed — S&P 500, Gold, Bitcoin, Oil & the Fed funds rate (1984–today)
 
-An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI) and the US Federal funds rate since January 2000.
+An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI) and the US Federal funds rate since January 1984.
 
 <h3><a href="https://ghorbanianhamed.github.io/markets-vs-fed/"><img src="apple-touch-icon.png" width="32" height="32" align="absmiddle" alt="Markets vs the Fed icon"></a>&nbsp; Live dashboard: <a href="https://ghorbanianhamed.github.io/markets-vs-fed/">ghorbanianhamed.github.io/markets-vs-fed</a></h3>
 
@@ -41,7 +41,7 @@ An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI
 | S&P 500 | Google Finance `INDEXSP:.INX` | Last daily close of each month |
 | Gold | [datasets/gold-prices](https://github.com/datasets/gold-prices) | Monthly **average** price, USD per troy ounce |
 | Bitcoin | Google Finance `CURRENCY:BTCUSD` | Last daily price of each month (history starts May 2016) |
-| Oil (WTI) | [datasets/oil-prices](https://github.com/datasets/oil-prices) (US EIA) | Monthly **average** WTI crude price, USD per barrel |
+| Oil (WTI) | [datasets/oil-prices](https://github.com/datasets/oil-prices) (US EIA) | Monthly **average** WTI crude price, USD per barrel (from Jan 1986) |
 | Fed funds rate | FRED `FEDFUNDS` | Effective federal funds rate, monthly average (%) |
 
 - The current month's values are month-to-date (gold: live spot price until the monthly average is published).
