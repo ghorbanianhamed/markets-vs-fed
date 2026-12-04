@@ -1,13 +1,13 @@
-# Markets vs the Fed — S&P 500, Gold, Bitcoin & the Fed funds rate (2000–2026)
+# Markets vs the Fed — S&P 500, Gold, Bitcoin, Oil & the Fed funds rate (2000–2026)
 
-An interactive dashboard comparing the S&P 500, gold, Bitcoin and the US Federal funds rate since January 2000.
+An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI) and the US Federal funds rate since January 2000.
 
 **Live page:** open `index.html` (or enable GitHub Pages for this repo — see below).
 
 ## What it shows
 
 - **Headline & KPI cards** — latest value of each series, change vs a year earlier, and what $100 invested at the start is worth today.
-- **One combined chart** — all four series together:
+- **One combined chart** — all five series together:
   - Monthly ↔ Yearly
   - Growth of $100 ↔ Price
   - From / To year range
@@ -21,8 +21,8 @@ An interactive dashboard comparing the S&P 500, gold, Bitcoin and the US Federal
 | Path | What it is |
 |---|---|
 | `index.html` | The dashboard (plain HTML + [d3](https://d3js.org) v7, no build step). |
-| `data/markets_monthly.csv` | Monthly data: `date, sp500, gold, bitcoin, fed_rate`. |
-| `sheets/build_sheet.py` | Builds a Google-Sheets-ready workbook (`markets.xlsx`) with live `GOOGLEFINANCE` / `IMPORTDATA` formulas, a Monthly/Yearly dropdown and a dual-axis chart. Requires `openpyxl`. Upload to Google Drive and open with Google Sheets. |
+| `data/markets_monthly.csv` | Monthly data: `date, sp500, gold, bitcoin, oil, fed_rate`. |
+| `sheets/build_sheet.py` | Builds (S&P 500, gold, Bitcoin and Fed rate only) a Google-Sheets-ready workbook (`markets.xlsx`) with live `GOOGLEFINANCE` / `IMPORTDATA` formulas, a Monthly/Yearly dropdown and a dual-axis chart. Requires `openpyxl`. Upload to Google Drive and open with Google Sheets. |
 
 ## Data sources & notes
 
@@ -31,6 +31,7 @@ An interactive dashboard comparing the S&P 500, gold, Bitcoin and the US Federal
 | S&P 500 | Google Finance `INDEXSP:.INX` | Last daily close of each month |
 | Gold | [datasets/gold-prices](https://github.com/datasets/gold-prices) | Monthly **average** price, USD per troy ounce |
 | Bitcoin | Google Finance `CURRENCY:BTCUSD` | Last daily price of each month (history starts May 2016) |
+| Oil (WTI) | [datasets/oil-prices](https://github.com/datasets/oil-prices) (US EIA) | Monthly **average** WTI crude price, USD per barrel |
 | Fed funds rate | FRED `FEDFUNDS` | Effective federal funds rate, monthly average (%) |
 
 - The CSV is a snapshot taken on **4 Dec 2026**; December 2026 values are month-to-date.

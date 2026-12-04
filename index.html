@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Markets vs the Fed — S&amp;P 500, Gold, Bitcoin &amp; Fed Rate</title>
+<title>Markets vs the Fed — S&amp;P 500, Gold, Bitcoin, Oil &amp; Fed Rate</title>
 <style>
 :root{--color-fg:#1b1f24;--color-panel:#ffffff;--color-bg:#f5f6f8;--color-border-line:#e1e4e8;--cds-chart-grid:rgba(0,0,0,.08);--cds-chart-axis:#6a737d}
 @media (prefers-color-scheme:dark){:root{--color-fg:#e6edf3;--color-panel:#161b22;--color-bg:#0d1117;--color-border-line:#30363d;--cds-chart-grid:rgba(255,255,255,.08);--cds-chart-axis:#8b949e}}
@@ -85,8 +85,8 @@ window.dash = (function () {
 
 <div class="mk-wrap">
   <header id="mk-head">
-    <h1 class="mk-h1">Markets vs the Fed — S&amp;P 500, Gold, Bitcoin &amp; the Fed funds rate</h1>
-    <p class="mk-lede">$100 put in the S&amp;P 500 in <span data-draw="kv" data-k="sp500" data-f="since">—</span> is now worth $<b data-draw="kv" data-k="sp500" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=sp500">—</b>; in gold, $<b data-draw="kv" data-k="gold" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=gold">—</b>; and in Bitcoin since <span data-draw="kv" data-k="bitcoin" data-f="since">—</span>, $<b data-draw="kv" data-k="bitcoin" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=bitcoin">—</b>. The Fed funds rate is <b data-draw="kv" data-k="fed_rate" data-f="latest" data-source="kpi" data-field="latest" data-where="series=fed_rate">—</b>%.</p>
+    <h1 class="mk-h1">Markets vs the Fed — S&amp;P 500, Gold, Bitcoin, Oil &amp; the Fed funds rate</h1>
+    <p class="mk-lede">$100 put in the S&amp;P 500 in <span data-draw="kv" data-k="sp500" data-f="since">—</span> is now worth $<b data-draw="kv" data-k="sp500" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=sp500">—</b>; in gold, $<b data-draw="kv" data-k="gold" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=gold">—</b>; and in Bitcoin since <span data-draw="kv" data-k="bitcoin" data-f="since">—</span>, $<b data-draw="kv" data-k="bitcoin" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=bitcoin">—</b>. In US oil (WTI), $<b data-draw="kv" data-k="oil" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=oil">—</b>. The Fed funds rate is <b data-draw="kv" data-k="fed_rate" data-f="latest" data-source="kpi" data-field="latest" data-where="series=fed_rate">—</b>%.</p>
   </header>
 
   <section class="mk-kpis" id="mk-kpis" data-source="kpi">
@@ -105,6 +105,11 @@ window.dash = (function () {
       <div class="mk-big">$<span data-draw="kv" data-k="bitcoin" data-f="latest" data-source="kpi" data-field="latest" data-where="series=bitcoin">—</span></div>
       <div class="mk-sub"><span data-draw="kv" data-k="bitcoin" data-f="change_12m" data-source="kpi" data-field="change_12m" data-where="series=bitcoin">—</span> vs a year earlier · <span data-draw="kv" data-k="bitcoin" data-f="as_of">—</span></div>
     </div>
+    <div class="mk-card" id="kpi-oil" data-c="oil">
+      <h3>US oil — WTI ($ per barrel)</h3>
+      <div class="mk-big">$<span data-draw="kv" data-k="oil" data-f="latest" data-source="kpi" data-field="latest" data-where="series=oil">—</span></div>
+      <div class="mk-sub"><span data-draw="kv" data-k="oil" data-f="change_12m" data-source="kpi" data-field="change_12m" data-where="series=oil">—</span> vs a year earlier · <span data-draw="kv" data-k="oil" data-f="as_of">—</span></div>
+    </div>
     <div class="mk-card" id="kpi-fed" data-c="fed_rate">
       <h3>Fed funds rate</h3>
       <div class="mk-big"><span data-draw="kv" data-k="fed_rate" data-f="latest" data-source="kpi" data-field="latest" data-where="series=fed_rate">—</span>%</div>
@@ -113,7 +118,7 @@ window.dash = (function () {
   </section>
 
   <section class="mk-panel" id="mk-main">
-    <h2>All four on one chart</h2>
+    <h2>Everything on one chart</h2>
     <div class="mk-controls">
       <div class="mk-seg" role="group" aria-label="Frequency">
         <button type="button" data-freq="M" aria-pressed="true">Monthly</button>
@@ -137,17 +142,18 @@ window.dash = (function () {
       <label class="mk-tog"><input type="checkbox" data-series="sp500" checked><span class="mk-sw" data-sw="sp500"></span>S&amp;P 500</label>
       <label class="mk-tog"><input type="checkbox" data-series="gold" checked><span class="mk-sw" data-sw="gold"></span>Gold</label>
       <label class="mk-tog"><input type="checkbox" data-series="bitcoin" checked><span class="mk-sw" data-sw="bitcoin"></span>Bitcoin</label>
+      <label class="mk-tog"><input type="checkbox" data-series="oil" checked><span class="mk-sw" data-sw="oil"></span>Oil (WTI)</label>
       <label class="mk-tog"><input type="checkbox" data-series="fed_rate" checked><span class="mk-sw mk-dash" data-sw="fed_rate"></span>Fed funds rate (right axis)</label>
     </div>
     <div class="mk-chart" id="mk-chart" data-draw="chart" data-source="monthly yearly">—</div>
-    <p class="mk-note">Left axis is logarithmic, so equal distances mean equal % moves. “Growth of $100” starts each asset at 100 at its first value in the chosen years (Bitcoin data begins May 2016). Yearly view uses each year’s last month for prices and the yearly average for the Fed rate. Gold is a monthly average price.</p>
+    <p class="mk-note">Left axis is logarithmic, so equal distances mean equal % moves. “Growth of $100” starts each asset at 100 at its first value in the chosen years (Bitcoin data begins May 2016). Yearly view uses each year’s last month for prices and the yearly average for the Fed rate. Gold and oil (WTI crude) are monthly average prices.</p>
   </section>
 
   <section class="mk-panel" id="mk-years">
     <h2>Year by year</h2>
     <div class="mk-tablewrap">
       <table class="mk-table" data-source="yearly">
-        <thead><tr><th>Year</th><th>S&amp;P 500</th><th>S&amp;P %</th><th>Gold $/oz</th><th>Gold %</th><th>Bitcoin $</th><th>Bitcoin %</th><th>Fed avg %</th></tr></thead>
+        <thead><tr><th>Year</th><th>S&amp;P 500</th><th>S&amp;P %</th><th>Gold $/oz</th><th>Gold %</th><th>Bitcoin $</th><th>Bitcoin %</th><th>Oil $/bbl</th><th>Oil %</th><th>Fed avg %</th></tr></thead>
         <tbody data-draw="yrows"></tbody>
       </table>
     </div>
@@ -158,11 +164,12 @@ window.dash = (function () {
 <script>
 window.MK = {
   freq: 'M', view: 'growth', from: 2000, to: 2026,
-  on: {sp500: true, gold: true, bitcoin: true, fed_rate: true},
+  on: {sp500: true, gold: true, bitcoin: true, oil: true, fed_rate: true},
   series: [
     {k: 'sp500', name: 'S&P 500', color: '#3b7dd8'},
     {k: 'gold', name: 'Gold', color: '#d4a017'},
     {k: 'bitcoin', name: 'Bitcoin', color: '#f7931a'},
+    {k: 'oil', name: 'Oil (WTI)', color: '#8b5cf6'},
     {k: 'fed_rate', name: 'Fed funds rate', color: '#5a9e3a'}
   ]
 };
@@ -174,7 +181,7 @@ dash.calc('kpi', {
   inputs: ['monthly'],
   fn: (monthly) => {
     const has = (v) => v !== null && v !== undefined && v !== '';
-    return ['sp500', 'gold', 'bitcoin', 'fed_rate'].map((k) => {
+    return ['sp500', 'gold', 'bitcoin', 'oil', 'fed_rate'].map((k) => {
       const pts = monthly.filter((r) => has(r[k])).map((r) => ({date: String(r.date), v: +r[k]}));
       if (!pts.length) return {series: k};
       const first = pts[0], last = pts[pts.length - 1];
@@ -183,7 +190,7 @@ dash.calc('kpi', {
       const isFed = k === 'fed_rate';
       return {
         series: k,
-        latest: isFed ? Math.round(last.v * 100) / 100 : Math.round(last.v),
+        latest: isFed || k === 'oil' ? Math.round(last.v * 100) / 100 : Math.round(last.v),
         as_of: last.date.slice(0, 7),
         change_12m: !ago ? null : isFed ? Math.round((last.v - ago.v) * 100) / 100 : Math.round((last.v / ago.v - 1) * 1000) / 10,
         since: first.date.slice(0, 7),
@@ -195,7 +202,7 @@ dash.calc('kpi', {
 
 dash.calc('yearly', {
   title: 'Yearly values and returns',
-  description: 'Year-end S&P 500, gold and Bitcoin (last month with data in each year), average Fed funds rate, and % change from the previous year.',
+  description: 'Year-end S&P 500, gold, Bitcoin and WTI oil (last month with data in each year), average Fed funds rate, and % change from the previous year.',
   inputs: ['monthly'],
   fn: (monthly) => {
     const has = (v) => v !== null && v !== undefined && v !== '';
@@ -210,9 +217,9 @@ dash.calc('yearly', {
     for (const [year, rs] of byYear) {
       const lastOf = (k) => { for (let i = rs.length - 1; i >= 0; i--) if (has(rs[i][k])) return +rs[i][k]; return null; };
       const fed = rs.filter((r) => has(r.fed_rate)).map((r) => +r.fed_rate);
-      const row = {year, sp500: lastOf('sp500'), gold: lastOf('gold'), bitcoin: lastOf('bitcoin'),
+      const row = {year, sp500: lastOf('sp500'), gold: lastOf('gold'), bitcoin: lastOf('bitcoin'), oil: lastOf('oil'),
         fed_rate: fed.length ? Math.round(fed.reduce((a, b) => a + b, 0) / fed.length * 100) / 100 : null};
-      for (const k of ['sp500', 'gold', 'bitcoin']) {
+      for (const k of ['sp500', 'gold', 'bitcoin', 'oil']) {
         row[k + '_ret'] = prev && prev[k] && row[k] ? Math.round((row[k] / prev[k] - 1) * 1000) / 10 : null;
       }
       out.push(row);
@@ -266,7 +273,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
       el.classList.add(v >= 0 ? 'mk-pos' : 'mk-neg');
       return;
     }
-    el.textContent = isFed ? v.toFixed(2) : d3.format(',')(v);
+    el.textContent = isFed || (el.dataset.k === 'oil' && f === 'latest') ? v.toFixed(2) : d3.format(',')(v);
   });
 
   dash.draw('yrows', (tb) => {
@@ -284,7 +291,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
         tr.appendChild(td);
       };
       cell(null, String(r.year));
-      const pairs = [['sp500', ',.0f'], ['gold', ',.0f'], ['bitcoin', ',.0f']];
+      const pairs = [['sp500', ',.0f'], ['gold', ',.0f'], ['bitcoin', ',.0f'], ['oil', ',.2f']];
       for (const [k, f] of pairs) {
         cell(r[k] == null ? null : k, r[k] == null ? '—' : d3.format(f)(r[k]));
         const ret = r[k + '_ret'];
@@ -301,17 +308,17 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
 (() => {
   const num = (v) => (v === null || v === undefined || v === '' ? null : +v);
   const parseD = d3.utcParse('%Y-%m-%d');
-  const ASSETS = ['sp500', 'gold', 'bitcoin'];
+  const ASSETS = ['sp500', 'gold', 'bitcoin', 'oil'];
 
   function getRows() {
     if (MK.freq === 'M') {
       const d = dash.data('monthly');
       if (d.status !== 'ok') return {status: d.status};
-      return {status: 'ok', rows: d.data.map((r) => ({date: parseD(String(r.date)), sp500: num(r.sp500), gold: num(r.gold), bitcoin: num(r.bitcoin), fed_rate: num(r.fed_rate)}))};
+      return {status: 'ok', rows: d.data.map((r) => ({date: parseD(String(r.date)), sp500: num(r.sp500), gold: num(r.gold), bitcoin: num(r.bitcoin), oil: num(r.oil), fed_rate: num(r.fed_rate)}))};
     }
     const d = dash.data('yearly');
     if (d.status !== 'ok' || !Array.isArray(d.data)) return {status: d.status === 'ok' ? 'loading' : d.status};
-    return {status: 'ok', rows: d.data.map((r) => ({date: new Date(Date.UTC(r.year, 11, 31)), year: r.year, sp500: r.sp500, gold: r.gold, bitcoin: r.bitcoin, fed_rate: r.fed_rate}))};
+    return {status: 'ok', rows: d.data.map((r) => ({date: new Date(Date.UTC(r.year, 11, 31)), year: r.year, sp500: r.sp500, gold: r.gold, bitcoin: r.bitcoin, oil: r.oil, fed_rate: r.fed_rate}))};
   }
 
   dash.draw('chart', (el) => {
@@ -345,7 +352,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
 
     const svg = d3.select(el).append('svg').attr('width', W).attr('height', H)
       .attr('role', 'img')
-      .attr('aria-label', `${MK.freq === 'M' ? 'Monthly' : 'Yearly'} ${growth ? 'growth of $100' : 'prices'} for S&P 500, gold and Bitcoin on a log scale, with the Fed funds rate on the right axis, ${lo}–${hi}`);
+      .attr('aria-label', `${MK.freq === 'M' ? 'Monthly' : 'Yearly'} ${growth ? 'growth of $100' : 'prices'} for S&P 500, gold, Bitcoin and WTI oil on a log scale, with the Fed funds rate on the right axis, ${lo}–${hi}`);
 
     const grid = svg.append('g').attr('transform', `translate(${m.l},0)`)
       .call(d3.axisLeft(yL).ticks(6, '~s').tickSize(-(W - m.l - m.r)));
@@ -411,8 +418,8 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
         const raw = r[s.k];
         if (raw == null) b.textContent = 'no data';
         else if (s.k === 'fed_rate') b.textContent = raw.toFixed(2) + '%';
-        else if (growth) b.textContent = '$100 → $' + d3.format(',.0f')(val(r, s.k)) + '  (price $' + d3.format(',.0f')(raw) + ')';
-        else b.textContent = '$' + d3.format(',.0f')(raw);
+        else if (growth) b.textContent = '$100 → $' + d3.format(',.0f')(val(r, s.k)) + '  (price $' + d3.format(s.k === 'oil' ? ',.2f' : ',.0f')(raw) + ')';
+        else b.textContent = '$' + d3.format(s.k === 'oil' ? ',.2f' : ',.0f')(raw);
         row.append(a, b); tip.appendChild(row);
       }
       tip.hidden = false;
@@ -429,7 +436,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
 })();
 </script>
 
-<p class="mk-foot">Data: S&amp;P 500 &amp; Bitcoin via Google Finance, gold via datasets/gold-prices, Fed funds rate via FRED (FEDFUNDS). Snapshot 4 Dec 2026 — see <a href="data/markets_monthly.csv">data/markets_monthly.csv</a>.</p>
+<p class="mk-foot">Data: S&amp;P 500 &amp; Bitcoin via Google Finance, gold via datasets/gold-prices, WTI oil via datasets/oil-prices (EIA), Fed funds rate via FRED (FEDFUNDS). Snapshot 4 Dec 2026 — see <a href="data/markets_monthly.csv">data/markets_monthly.csv</a>.</p>
 </div>
 <script>dash.load('monthly', 'data/markets_monthly.csv');</script>
 </body>
