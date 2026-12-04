@@ -1,0 +1,56 @@
+# Markets vs the Fed — S&P 500, Gold, Bitcoin & the Fed funds rate (2000–2026)
+
+An interactive dashboard comparing the S&P 500, gold, Bitcoin and the US Federal funds rate since January 2000.
+
+**Live page:** open `index.html` (or enable GitHub Pages for this repo — see below).
+
+## What it shows
+
+- **Headline & KPI cards** — latest value of each series, change vs a year earlier, and what $100 invested at the start is worth today.
+- **One combined chart** — all four series together:
+  - Monthly ↔ Yearly
+  - Growth of $100 ↔ Price
+  - From / To year range
+  - Toggle each series on or off
+  - Hover for exact values
+  - Assets use a logarithmic left axis; the Fed rate (dashed) uses the right axis.
+- **Year-by-year table** — year-end values, annual % returns and the average Fed rate.
+
+## Files
+
+| Path | What it is |
+|---|---|
+| `index.html` | The dashboard (plain HTML + [d3](https://d3js.org) v7, no build step). |
+| `data/markets_monthly.csv` | Monthly data: `date, sp500, gold, bitcoin, fed_rate`. |
+| `sheets/build_sheet.py` | Builds a Google-Sheets-ready workbook (`markets.xlsx`) with live `GOOGLEFINANCE` / `IMPORTDATA` formulas, a Monthly/Yearly dropdown and a dual-axis chart. Requires `openpyxl`. Upload to Google Drive and open with Google Sheets. |
+
+## Data sources & notes
+
+| Series | Source | Definition |
+|---|---|---|
+| S&P 500 | Google Finance `INDEXSP:.INX` | Last daily close of each month |
+| Gold | [datasets/gold-prices](https://github.com/datasets/gold-prices) | Monthly **average** price, USD per troy ounce |
+| Bitcoin | Google Finance `CURRENCY:BTCUSD` | Last daily price of each month (history starts May 2016) |
+| Fed funds rate | FRED `FEDFUNDS` | Effective federal funds rate, monthly average (%) |
+
+- The CSV is a snapshot taken on **4 Dec 2026**; December 2026 values are month-to-date.
+- Yearly view uses each year's last month for prices and the yearly average for the Fed rate.
+
+## Run locally
+
+```bash
+python3 -m http.server 8000
+# then open http://localhost:8000
+```
+
+(Opening `index.html` directly from disk won't load the CSV in most browsers; use a local server.)
+
+## Publish with GitHub Pages
+
+Settings → Pages → *Deploy from a branch* → `main` / root. The dashboard will be at `https://<your-user>.github.io/markets-vs-fed/`.
+
+## Updating the data
+
+Replace `data/markets_monthly.csv` with a newer export (same columns) and commit.
+
+*Not financial advice.*

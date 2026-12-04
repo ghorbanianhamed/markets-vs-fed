@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markets vs the Fed — S&amp;P 500, Gold, Bitcoin &amp; Fed Rate</title>
+<style>
+:root{--color-fg:#1b1f24;--color-panel:#ffffff;--color-bg:#f5f6f8;--color-border-line:#e1e4e8;--cds-chart-grid:rgba(0,0,0,.08);--cds-chart-axis:#6a737d}
+@media (prefers-color-scheme:dark){:root{--color-fg:#e6edf3;--color-panel:#161b22;--color-bg:#0d1117;--color-border-line:#30363d;--cds-chart-grid:rgba(255,255,255,.08);--cds-chart-axis:#8b949e}}
+html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+#dash-root{padding:16px}
+.dash-select{font:inherit;font-size:.85rem;padding:4px 6px;border-radius:6px;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg)}
+.dash-skeleton{background:linear-gradient(90deg,var(--color-border-line),transparent,var(--color-border-line));opacity:.5;border-radius:8px}
+.mk-foot{font-size:.75rem;opacity:.6;text-align:center;margin-top:8px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script>
+/* Tiny stand-in for the dashboard runtime: loads the CSV, runs calcs and drawings. */
+window.dash = (function () {
+  const raw = {}, calcs = {}, cache = {}, draws = {}, listeners = [];
+  const data = (id) => {
+    if (raw[id]) return {status: 'ok', data: raw[id]};
+    if (calcs[id]) {
+      const c = calcs[id];
+      const ins = c.inputs.map((i) => data(i));
+      if (ins.some((x) => x.status !== 'ok')) return {status: 'loading', data: null};
+      if (!(id in cache)) cache[id] = c.fn(...ins.map((x) => x.data));
+      return {status: 'ok', data: cache[id]};
+    }
+    return {status: 'loading', data: []};
+  };
+  const runDraw = (name) => document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => {
+    const v = el.textContent.trim(); if (v === '—') el.textContent = '';
+    try { draws[name](el); } catch (e) { console.error(name, e); }
+  });
+  const all = () => { listeners.forEach((f) => f()); Object.keys(draws).forEach(runDraw); };
+  let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(all, 150); });
+  return {
+    data, calc: (id, o) => { calcs[id] = o; },
+    draw: (name, fn) => { if (fn) draws[name] = fn; if (draws[name] && document.readyState !== 'loading') runDraw(name); },
+    onData: (fn) => { listeners.push(fn); fn(); },
+    load: (id, url) => d3.csv(url).then((rows) => { raw[id] = rows; all(); })
+  };
+})();
+</script>
+</head>
+<body>
+<div id="dash-root">
+<style>
+.mk-wrap{display:flex;flex-direction:column;gap:20px;max-width:1200px;margin:0 auto;padding:8px 4px 24px}
+.mk-h1{font-size:1.5rem;line-height:1.25;margin:0;color:var(--color-fg)}
+.mk-lede{margin:6px 0 0;font-size:1rem;line-height:1.5;color:var(--color-fg)}
+.mk-lede b{font-variant-numeric:tabular-nums}
+.mk-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.mk-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;border-top:3px solid var(--mk-c,#888)}
+.mk-card h3{margin:0;font-size:.8rem;font-weight:600;letter-spacing:.02em;opacity:.75}
+.mk-big{font-size:1.6rem;font-weight:600;font-variant-numeric:tabular-nums}
+.mk-sub{font-size:.8rem;opacity:.75;font-variant-numeric:tabular-nums}
+.mk-pos{color:#2e9d5b}.mk-neg{color:#d9534f}
+.mk-panel{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:10px;padding:14px}
+.mk-panel h2{margin:0 0 10px;font-size:1.05rem}
+.mk-controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px}
+.mk-seg{display:inline-flex;border:1px solid var(--color-border-line);border-radius:8px;overflow:hidden}
+.mk-seg button{background:transparent;color:var(--color-fg);border:0;padding:6px 12px;font:inherit;font-size:.85rem;cursor:pointer}
+.mk-seg button+button{border-left:1px solid var(--color-border-line)}
+.mk-seg button[aria-pressed="true"]{background:var(--color-fg);color:var(--color-panel)}
+.mk-range{display:inline-flex;gap:6px;align-items:center;font-size:.85rem}
+.mk-toggles{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:6px}
+.mk-tog{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;cursor:pointer;user-select:none}
+.mk-sw{display:inline-block;width:18px;height:3px;border-radius:2px;background:#888}
+.mk-sw.mk-dash{background:repeating-linear-gradient(90deg,var(--mk-c) 0 5px,transparent 5px 8px)}
+.mk-chart{position:relative;width:100%;min-height:300px}
+.mk-chart svg{display:block;overflow:visible}
+.mk-tip{position:absolute;pointer-events:none;background:var(--color-panel);color:var(--color-fg);border:1px solid var(--color-border-line);border-radius:8px;padding:8px 10px;font-size:.8rem;box-shadow:0 4px 14px rgba(0,0,0,.18);white-space:nowrap;z-index:2}
+.mk-tip .mk-tr{display:flex;gap:8px;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums}
+.mk-tip .mk-tr span:first-child{display:inline-flex;align-items:center;gap:6px}
+.mk-tip i{display:inline-block;width:8px;height:8px;border-radius:50%}
+.mk-note{font-size:.78rem;opacity:.7;margin:8px 0 0;line-height:1.45}
+.mk-tablewrap{overflow-x:auto;max-height:420px;overflow-y:auto}
+.mk-table{width:100%;border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums}
+.mk-table th,.mk-table td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.mk-table th:first-child,.mk-table td:first-child{text-align:left}
+.mk-table thead th{position:sticky;top:0;background:var(--color-panel);font-weight:600}
+</style>
+
+<div class="mk-wrap">
+  <header id="mk-head">
+    <h1 class="mk-h1">Markets vs the Fed — S&amp;P 500, Gold, Bitcoin &amp; the Fed funds rate</h1>
+    <p class="mk-lede">$100 put in the S&amp;P 500 in <span data-draw="kv" data-k="sp500" data-f="since">—</span> is now worth $<b data-draw="kv" data-k="sp500" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=sp500">—</b>; in gold, $<b data-draw="kv" data-k="gold" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=gold">—</b>; and in Bitcoin since <span data-draw="kv" data-k="bitcoin" data-f="since">—</span>, $<b data-draw="kv" data-k="bitcoin" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=bitcoin">—</b>. The Fed funds rate is <b data-draw="kv" data-k="fed_rate" data-f="latest" data-source="kpi" data-field="latest" data-where="series=fed_rate">—</b>%.</p>
+  </header>
+
+  <section class="mk-kpis" id="mk-kpis" data-source="kpi">
+    <div class="mk-card" id="kpi-sp500" data-c="sp500">
+      <h3>S&amp;P 500</h3>
+      <div class="mk-big" data-draw="kv" data-k="sp500" data-f="latest" data-source="kpi" data-field="latest" data-where="series=sp500">—</div>
+      <div class="mk-sub"><span data-draw="kv" data-k="sp500" data-f="change_12m" data-source="kpi" data-field="change_12m" data-where="series=sp500">—</span> vs a year earlier · <span data-draw="kv" data-k="sp500" data-f="as_of">—</span></div>
+    </div>
+    <div class="mk-card" id="kpi-gold" data-c="gold">
+      <h3>Gold ($ per oz)</h3>
+      <div class="mk-big">$<span data-draw="kv" data-k="gold" data-f="latest" data-source="kpi" data-field="latest" data-where="series=gold">—</span></div>
+      <div class="mk-sub"><span data-draw="kv" data-k="gold" data-f="change_12m" data-source="kpi" data-field="change_12m" data-where="series=gold">—</span> vs a year earlier · <span data-draw="kv" data-k="gold" data-f="as_of">—</span></div>
+    </div>
+    <div class="mk-card" id="kpi-bitcoin" data-c="bitcoin">
+      <h3>Bitcoin ($)</h3>
+      <div class="mk-big">$<span data-draw="kv" data-k="bitcoin" data-f="latest" data-source="kpi" data-field="latest" data-where="series=bitcoin">—</span></div>
+      <div class="mk-sub"><span data-draw="kv" data-k="bitcoin" data-f="change_12m" data-source="kpi" data-field="change_12m" data-where="series=bitcoin">—</span> vs a year earlier · <span data-draw="kv" data-k="bitcoin" data-f="as_of">—</span></div>
+    </div>
+    <div class="mk-card" id="kpi-fed" data-c="fed_rate">
+      <h3>Fed funds rate</h3>
+      <div class="mk-big"><span data-draw="kv" data-k="fed_rate" data-f="latest" data-source="kpi" data-field="latest" data-where="series=fed_rate">—</span>%</div>
+      <div class="mk-sub"><span data-draw="kv" data-k="fed_rate" data-f="change_12m" data-source="kpi" data-field="change_12m" data-where="series=fed_rate">—</span> pts vs a year earlier · <span data-draw="kv" data-k="fed_rate" data-f="as_of">—</span></div>
+    </div>
+  </section>
+
+  <section class="mk-panel" id="mk-main">
+    <h2>All four on one chart</h2>
+    <div class="mk-controls">
+      <div class="mk-seg" role="group" aria-label="Frequency">
+        <button type="button" data-freq="M" aria-pressed="true">Monthly</button>
+        <button type="button" data-freq="Y" aria-pressed="false">Yearly</button>
+      </div>
+      <div class="mk-seg" role="group" aria-label="View">
+        <button type="button" data-view="growth" aria-pressed="true">Growth of $100</button>
+        <button type="button" data-view="price" aria-pressed="false">Price</button>
+      </div>
+      <label class="mk-range">From
+        <select class="dash-select" data-year="from" aria-label="From year">
+          <option>2000</option><option>2001</option><option>2002</option><option>2003</option><option>2004</option><option>2005</option><option>2006</option><option>2007</option><option>2008</option><option>2009</option><option>2010</option><option>2011</option><option>2012</option><option>2013</option><option>2014</option><option>2015</option><option>2016</option><option>2017</option><option>2018</option><option>2019</option><option>2020</option><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option>2026</option>
+        </select>
+        to
+        <select class="dash-select" data-year="to" aria-label="To year">
+          <option>2000</option><option>2001</option><option>2002</option><option>2003</option><option>2004</option><option>2005</option><option>2006</option><option>2007</option><option>2008</option><option>2009</option><option>2010</option><option>2011</option><option>2012</option><option>2013</option><option>2014</option><option>2015</option><option>2016</option><option>2017</option><option>2018</option><option>2019</option><option>2020</option><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option selected>2026</option>
+        </select>
+      </label>
+    </div>
+    <div class="mk-toggles" role="group" aria-label="Series shown">
+      <label class="mk-tog"><input type="checkbox" data-series="sp500" checked><span class="mk-sw" data-sw="sp500"></span>S&amp;P 500</label>
+      <label class="mk-tog"><input type="checkbox" data-series="gold" checked><span class="mk-sw" data-sw="gold"></span>Gold</label>
+      <label class="mk-tog"><input type="checkbox" data-series="bitcoin" checked><span class="mk-sw" data-sw="bitcoin"></span>Bitcoin</label>
+      <label class="mk-tog"><input type="checkbox" data-series="fed_rate" checked><span class="mk-sw mk-dash" data-sw="fed_rate"></span>Fed funds rate (right axis)</label>
+    </div>
+    <div class="mk-chart" id="mk-chart" data-draw="chart" data-source="monthly yearly">—</div>
+    <p class="mk-note">Left axis is logarithmic, so equal distances mean equal % moves. “Growth of $100” starts each asset at 100 at its first value in the chosen years (Bitcoin data begins May 2016). Yearly view uses each year’s last month for prices and the yearly average for the Fed rate. Gold is a monthly average price.</p>
+  </section>
+
+  <section class="mk-panel" id="mk-years">
+    <h2>Year by year</h2>
+    <div class="mk-tablewrap">
+      <table class="mk-table" data-source="yearly">
+        <thead><tr><th>Year</th><th>S&amp;P 500</th><th>S&amp;P %</th><th>Gold $/oz</th><th>Gold %</th><th>Bitcoin $</th><th>Bitcoin %</th><th>Fed avg %</th></tr></thead>
+        <tbody data-draw="yrows"></tbody>
+      </table>
+    </div>
+    <p class="mk-note">2026 is the year to date. % columns are the change from the previous year’s end.</p>
+  </section>
+</div>
+
+<script>
+window.MK = {
+  freq: 'M', view: 'growth', from: 2000, to: 2026,
+  on: {sp500: true, gold: true, bitcoin: true, fed_rate: true},
+  series: [
+    {k: 'sp500', name: 'S&P 500', color: '#3b7dd8'},
+    {k: 'gold', name: 'Gold', color: '#d4a017'},
+    {k: 'bitcoin', name: 'Bitcoin', color: '#f7931a'},
+    {k: 'fed_rate', name: 'Fed funds rate', color: '#5a9e3a'}
+  ]
+};
+MK.color = (k) => MK.series.find((s) => s.k === k).color;
+
+dash.calc('kpi', {
+  title: 'Latest values and changes',
+  description: 'Latest month of each series, change vs 12 months earlier (% for prices, points for the Fed rate), and what $100 at the first month with data is worth now.',
+  inputs: ['monthly'],
+  fn: (monthly) => {
+    const has = (v) => v !== null && v !== undefined && v !== '';
+    return ['sp500', 'gold', 'bitcoin', 'fed_rate'].map((k) => {
+      const pts = monthly.filter((r) => has(r[k])).map((r) => ({date: String(r.date), v: +r[k]}));
+      if (!pts.length) return {series: k};
+      const first = pts[0], last = pts[pts.length - 1];
+      const ym = (+last.date.slice(0, 4) - 1) + last.date.slice(4, 7);
+      const ago = pts.find((p) => p.date.slice(0, 7) === ym);
+      const isFed = k === 'fed_rate';
+      return {
+        series: k,
+        latest: isFed ? Math.round(last.v * 100) / 100 : Math.round(last.v),
+        as_of: last.date.slice(0, 7),
+        change_12m: !ago ? null : isFed ? Math.round((last.v - ago.v) * 100) / 100 : Math.round((last.v / ago.v - 1) * 1000) / 10,
+        since: first.date.slice(0, 7),
+        growth100: isFed ? null : Math.round(last.v / first.v * 100)
+      };
+    });
+  }
+});
+
+dash.calc('yearly', {
+  title: 'Yearly values and returns',
+  description: 'Year-end S&P 500, gold and Bitcoin (last month with data in each year), average Fed funds rate, and % change from the previous year.',
+  inputs: ['monthly'],
+  fn: (monthly) => {
+    const has = (v) => v !== null && v !== undefined && v !== '';
+    const byYear = new Map();
+    for (const r of monthly) {
+      const y = +String(r.date).slice(0, 4);
+      if (!byYear.has(y)) byYear.set(y, []);
+      byYear.get(y).push(r);
+    }
+    const out = [];
+    let prev = null;
+    for (const [year, rs] of byYear) {
+      const lastOf = (k) => { for (let i = rs.length - 1; i >= 0; i--) if (has(rs[i][k])) return +rs[i][k]; return null; };
+      const fed = rs.filter((r) => has(r.fed_rate)).map((r) => +r.fed_rate);
+      const row = {year, sp500: lastOf('sp500'), gold: lastOf('gold'), bitcoin: lastOf('bitcoin'),
+        fed_rate: fed.length ? Math.round(fed.reduce((a, b) => a + b, 0) / fed.length * 100) / 100 : null};
+      for (const k of ['sp500', 'gold', 'bitcoin']) {
+        row[k + '_ret'] = prev && prev[k] && row[k] ? Math.round((row[k] / prev[k] - 1) * 1000) / 10 : null;
+      }
+      out.push(row);
+      prev = row;
+    }
+    return out;
+  }
+});
+
+// colors on cards and legend swatches (style only)
+document.querySelectorAll('[data-sw]').forEach((el) => { el.style.setProperty('--mk-c', MK.color(el.dataset.sw)); if (!el.classList.contains('mk-dash')) el.style.background = MK.color(el.dataset.sw); });
+document.querySelectorAll('.mk-card[data-c]').forEach((el) => el.style.setProperty('--mk-c', MK.color(el.dataset.c)));
+
+// controls: listen, set aria/value, redraw
+document.querySelectorAll('[data-freq]').forEach((b) => b.addEventListener('click', () => {
+  MK.freq = b.dataset.freq;
+  document.querySelectorAll('[data-freq]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  dash.draw('chart');
+}));
+document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
+  MK.view = b.dataset.view;
+  document.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  dash.draw('chart');
+}));
+document.querySelectorAll('select[data-year]').forEach((s) => s.addEventListener('change', () => {
+  MK[s.dataset.year] = +s.value;
+  dash.draw('chart');
+}));
+document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListener('change', () => {
+  MK.on[c.dataset.series] = c.checked;
+  dash.draw('chart');
+}));
+</script>
+
+<script>
+(() => {
+  const monthName = d3.utcFormat('%b %Y');
+  const parseYM = d3.utcParse('%Y-%m');
+  const fmtSigned = (v, d) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+
+  dash.draw('kv', (el) => {
+    const d = dash.data('kpi');
+    const row = d.status === 'ok' && Array.isArray(d.data) ? d.data.find((r) => r.series === el.dataset.k) : null;
+    const v = row ? row[el.dataset.f] : null;
+    el.classList.remove('mk-pos', 'mk-neg');
+    if (v === null || v === undefined) { el.textContent = '—'; return; }
+    const f = el.dataset.f, isFed = el.dataset.k === 'fed_rate';
+    if (f === 'as_of' || f === 'since') { el.textContent = (f === 'as_of' ? 'as of ' : '') + monthName(parseYM(v)); return; }
+    if (f === 'change_12m') {
+      el.textContent = fmtSigned(v, isFed ? 2 : 1) + (isFed ? '' : '%');
+      el.classList.add(v >= 0 ? 'mk-pos' : 'mk-neg');
+      return;
+    }
+    el.textContent = isFed ? v.toFixed(2) : d3.format(',')(v);
+  });
+
+  dash.draw('yrows', (tb) => {
+    const d = dash.data('yearly');
+    tb.replaceChildren();
+    if (d.status !== 'ok' || !Array.isArray(d.data)) return;
+    const rows = d.data.map((r, i) => [r, i]).reverse();
+    for (const [r, i] of rows) {
+      const tr = document.createElement('tr');
+      const cell = (field, text, cls) => {
+        const td = document.createElement('td');
+        td.textContent = text;
+        if (cls) td.className = cls;
+        if (field) { td.dataset.source = 'yearly'; td.dataset.field = field; td.dataset.row = String(i); }
+        tr.appendChild(td);
+      };
+      cell(null, String(r.year));
+      const pairs = [['sp500', ',.0f'], ['gold', ',.0f'], ['bitcoin', ',.0f']];
+      for (const [k, f] of pairs) {
+        cell(r[k] == null ? null : k, r[k] == null ? '—' : d3.format(f)(r[k]));
+        const ret = r[k + '_ret'];
+        cell(ret == null ? null : k + '_ret', ret == null ? '—' : fmtSigned(ret, 1) + '%', ret == null ? '' : ret >= 0 ? 'mk-pos' : 'mk-neg');
+      }
+      cell(r.fed_rate == null ? null : 'fed_rate', r.fed_rate == null ? '—' : r.fed_rate.toFixed(2));
+      tb.appendChild(tr);
+    }
+  });
+})();
+</script>
+
+<script>
+(() => {
+  const num = (v) => (v === null || v === undefined || v === '' ? null : +v);
+  const parseD = d3.utcParse('%Y-%m-%d');
+  const ASSETS = ['sp500', 'gold', 'bitcoin'];
+
+  function getRows() {
+    if (MK.freq === 'M') {
+      const d = dash.data('monthly');
+      if (d.status !== 'ok') return {status: d.status};
+      return {status: 'ok', rows: d.data.map((r) => ({date: parseD(String(r.date)), sp500: num(r.sp500), gold: num(r.gold), bitcoin: num(r.bitcoin), fed_rate: num(r.fed_rate)}))};
+    }
+    const d = dash.data('yearly');
+    if (d.status !== 'ok' || !Array.isArray(d.data)) return {status: d.status === 'ok' ? 'loading' : d.status};
+    return {status: 'ok', rows: d.data.map((r) => ({date: new Date(Date.UTC(r.year, 11, 31)), year: r.year, sp500: r.sp500, gold: r.gold, bitcoin: r.bitcoin, fed_rate: r.fed_rate}))};
+  }
+
+  dash.draw('chart', (el) => {
+    const got = getRows();
+    if (got.status !== 'ok') {
+      el.replaceChildren(document.createTextNode('—'));
+      el.classList.toggle('dash-skeleton', got.status === 'loading');
+      return;
+    }
+    el.classList.remove('dash-skeleton');
+    let lo = Math.min(MK.from, MK.to), hi = Math.max(MK.from, MK.to);
+    const rows = got.rows.filter((r) => r.date && r.date.getUTCFullYear() >= lo && r.date.getUTCFullYear() <= hi);
+    const growth = MK.view === 'growth';
+    const base = {};
+    for (const k of ASSETS) { const f = rows.find((r) => r[k] != null && r[k] > 0); base[k] = f ? f[k] : null; }
+    const val = (r, k) => (r[k] == null ? null : growth && ASSETS.includes(k) ? r[k] / base[k] * 100 : r[k]);
+
+    const W = Math.max(280, el.clientWidth || 600);
+    const H = W < 520 ? 300 : 420;
+    const m = {t: 12, r: MK.on.fed_rate ? 44 : 14, b: 28, l: 54};
+    el.replaceChildren();
+    if (!rows.length) { el.textContent = 'No data in the chosen years.'; return; }
+
+    const x = d3.scaleUtc().domain(d3.extent(rows, (r) => r.date)).range([m.l, W - m.r]);
+    const shownAssets = ASSETS.filter((k) => MK.on[k]);
+    const av = [];
+    for (const r of rows) for (const k of shownAssets) { const v = val(r, k); if (v != null && v > 0) av.push(v); }
+    const yL = d3.scaleLog().domain(av.length ? d3.extent(av) : [1, 10]).range([H - m.b, m.t]).nice();
+    const fedMax = d3.max(rows, (r) => r.fed_rate) || 1;
+    const yR = d3.scaleLinear().domain([0, fedMax * 1.1]).range([H - m.b, m.t]).nice();
+
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H)
+      .attr('role', 'img')
+      .attr('aria-label', `${MK.freq === 'M' ? 'Monthly' : 'Yearly'} ${growth ? 'growth of $100' : 'prices'} for S&P 500, gold and Bitcoin on a log scale, with the Fed funds rate on the right axis, ${lo}–${hi}`);
+
+    const grid = svg.append('g').attr('transform', `translate(${m.l},0)`)
+      .call(d3.axisLeft(yL).ticks(6, '~s').tickSize(-(W - m.l - m.r)));
+    grid.select('.domain').remove();
+    grid.selectAll('.tick line').attr('stroke', 'var(--cds-chart-grid, rgba(128,128,128,.2))');
+    grid.selectAll('text').attr('fill', 'var(--cds-chart-axis, currentColor)');
+    if (!shownAssets.length) grid.attr('display', 'none');
+
+    const xa = svg.append('g').attr('transform', `translate(0,${H - m.b})`)
+      .call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(W / 90))).tickSizeOuter(0));
+    xa.selectAll('line,path').attr('stroke', 'var(--cds-chart-axis, currentColor)');
+    xa.selectAll('text').attr('fill', 'var(--cds-chart-axis, currentColor)');
+
+    if (MK.on.fed_rate) {
+      const ra = svg.append('g').attr('transform', `translate(${W - m.r},0)`)
+        .call(d3.axisRight(yR).ticks(5).tickFormat((d) => d + '%'));
+      ra.select('.domain').remove();
+      ra.selectAll('line').attr('stroke', 'var(--cds-chart-axis, currentColor)');
+      ra.selectAll('text').attr('fill', MK.color('fed_rate'));
+    }
+
+    for (const s of MK.series) {
+      if (!MK.on[s.k]) continue;
+      const isFed = s.k === 'fed_rate';
+      const y = isFed ? yR : yL;
+      const line = d3.line().defined((r) => { const v = val(r, s.k); return v != null && (isFed || v > 0); })
+        .x((r) => x(r.date)).y((r) => y(val(r, s.k)));
+      svg.append('path').datum(rows).attr('fill', 'none').attr('stroke', s.color)
+        .attr('stroke-width', isFed ? 2 : 2.2).attr('stroke-dasharray', isFed ? '6 4' : null)
+        .attr('stroke-linejoin', 'round').attr('d', line);
+    }
+
+    // hover
+    const rule = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--cds-chart-axis, currentColor)').attr('stroke-opacity', .4).attr('display', 'none');
+    const dots = svg.append('g').attr('display', 'none');
+    const tip = document.createElement('div');
+    tip.className = 'mk-tip'; tip.hidden = true;
+    el.appendChild(tip);
+    const fmtDate = MK.freq === 'M' ? d3.utcFormat('%b %Y') : d3.utcFormat('%Y');
+    const bis = d3.bisector((r) => r.date).center;
+
+    const show = (event) => {
+      const [px] = d3.pointer(event, svg.node());
+      const i = bis(rows, x.invert(px));
+      const r = rows[i];
+      if (!r) return;
+      const cx = x(r.date);
+      rule.attr('x1', cx).attr('x2', cx).attr('display', null);
+      dots.attr('display', null).selectAll('circle').data(MK.series.filter((s) => MK.on[s.k] && val(r, s.k) != null && (s.k === 'fed_rate' || val(r, s.k) > 0)), (s) => s.k)
+        .join('circle').attr('r', 4).attr('fill', (s) => s.color).attr('stroke', 'var(--color-panel)').attr('stroke-width', 1.5)
+        .attr('cx', cx).attr('cy', (s) => (s.k === 'fed_rate' ? yR : yL)(val(r, s.k)));
+      tip.replaceChildren();
+      const h = document.createElement('div');
+      h.style.fontWeight = '600'; h.style.marginBottom = '4px';
+      h.textContent = fmtDate(r.date) + (MK.freq === 'Y' && r.year === new Date().getUTCFullYear() ? ' (to date)' : '');
+      tip.appendChild(h);
+      for (const s of MK.series) {
+        if (!MK.on[s.k]) continue;
+        const row = document.createElement('div'); row.className = 'mk-tr';
+        const a = document.createElement('span'); const dot = document.createElement('i'); dot.style.background = s.color;
+        a.append(dot, s.name);
+        const b = document.createElement('span');
+        const raw = r[s.k];
+        if (raw == null) b.textContent = 'no data';
+        else if (s.k === 'fed_rate') b.textContent = raw.toFixed(2) + '%';
+        else if (growth) b.textContent = '$100 → $' + d3.format(',.0f')(val(r, s.k)) + '  (price $' + d3.format(',.0f')(raw) + ')';
+        else b.textContent = '$' + d3.format(',.0f')(raw);
+        row.append(a, b); tip.appendChild(row);
+      }
+      tip.hidden = false;
+      const tw = tip.offsetWidth, th = tip.offsetHeight;
+      let left = cx + 14; if (left + tw > W) left = cx - tw - 14; if (left < 0) left = 0;
+      tip.style.left = left + 'px';
+      tip.style.top = Math.max(0, Math.min(H - th, m.t + 4)) + 'px';
+    };
+    const hide = () => { rule.attr('display', 'none'); dots.attr('display', 'none'); tip.hidden = true; };
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', Math.max(0, W - m.l - m.r)).attr('height', H - m.t - m.b)
+      .attr('fill', 'transparent').style('cursor', 'crosshair')
+      .on('pointermove', show).on('pointerdown', show).on('pointerleave', hide);
+  });
+})();
+</script>
+
+<p class="mk-foot">Data: S&amp;P 500 &amp; Bitcoin via Google Finance, gold via datasets/gold-prices, Fed funds rate via FRED (FEDFUNDS). Snapshot 4 Dec 2026 — see <a href="data/markets_monthly.csv">data/markets_monthly.csv</a>.</p>
+</div>
+<script>dash.load('monthly', 'data/markets_monthly.csv');</script>
+</body>
+</html>
