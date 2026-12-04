@@ -2,7 +2,7 @@
 
 An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI) and the US Federal funds rate since January 2000.
 
-**Live page:** open `index.html` (or enable GitHub Pages for this repo — see below).
+### 👉 Live dashboard: **[ghorbanianhamed.github.io/markets-vs-fed](https://ghorbanianhamed.github.io/markets-vs-fed/)**
 
 ## What it shows
 
