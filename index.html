@@ -19,13 +19,14 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 .mk-live i{width:8px;height:8px;border-radius:50%;background:#2e9d5b;box-shadow:0 0 0 3px rgba(46,157,91,.2)}
 @keyframes mkpulse{0%{r:4;opacity:.9}100%{r:13;opacity:0}}
 .mk-pulse{animation:mkpulse 1.6s ease-out infinite}
+.mk-wrap [hidden]{display:none!important}
 .mk-foot{font-size:.75rem;opacity:.6;text-align:center;margin-top:8px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script>
 /* Tiny stand-in for the dashboard runtime: loads the CSV, runs calcs and drawings. */
 window.dash = (function () {
-  const raw = {}, calcs = {}, cache = {}, draws = {}, listeners = [];
+  const raw = {}, calcs = {}, cache = {}, draws = {}, listeners = [], failed = {};
   const data = (id) => {
     if (raw[id]) return {status: 'ok', data: raw[id]};
     if (calcs[id]) {
@@ -35,7 +36,7 @@ window.dash = (function () {
       if (!(id in cache)) cache[id] = c.fn(...ins.map((x) => x.data));
       return {status: 'ok', data: cache[id]};
     }
-    return {status: 'loading', data: []};
+    return {status: failed[id] ? 'error' : 'loading', data: []};
   };
   const runDraw = (name) => document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => {
     const v = el.textContent.trim(); if (v === '—') el.textContent = '';
@@ -47,7 +48,7 @@ window.dash = (function () {
     data, calc: (id, o) => { calcs[id] = o; },
     draw: (name, fn) => { if (fn) draws[name] = fn; if (draws[name] && document.readyState !== 'loading') runDraw(name); },
     onData: (fn) => { listeners.push(fn); fn(); },
-    load: (id, url) => d3.csv(url).then((rows) => { raw[id] = rows; all(); }),
+    load: (id, url) => d3.csv(url).then((rows) => { raw[id] = rows; delete failed[id]; all(); }, (e) => { if (!raw[id]) { failed[id] = true; all(); } throw e; }),
     rows: (id) => raw[id],
     setRows: (id, rows) => { raw[id] = rows; for (const k in cache) delete cache[k]; all(); }
   };
@@ -138,7 +139,9 @@ window.dash = (function () {
       <div class="mk-seg" role="group" aria-label="View">
         <button type="button" data-view="growth" aria-pressed="true">Growth of $100</button>
         <button type="button" data-view="price" aria-pressed="false">Price</button>
+        <button type="button" data-view="candles" aria-pressed="false">Candles</button>
       </div>
+      <select class="dash-select" data-candle aria-label="Candle series" hidden><option value="sp500">S&amp;P 500</option><option value="gold">Gold</option><option value="bitcoin">Bitcoin</option><option value="oil">Oil (WTI)</option></select>
       <label class="mk-range">From
         <select class="dash-select" data-year="from" aria-label="From year">
           <option>2000</option><option>2001</option><option>2002</option><option>2003</option><option>2004</option><option>2005</option><option>2006</option><option>2007</option><option>2008</option><option>2009</option><option>2010</option><option>2011</option><option>2012</option><option>2013</option><option>2014</option><option>2015</option><option>2016</option><option>2017</option><option>2018</option><option>2019</option><option>2020</option><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option>2026</option>
@@ -157,7 +160,7 @@ window.dash = (function () {
       <label class="mk-tog"><input type="checkbox" data-series="fed_rate" checked><span class="mk-sw mk-dash" data-sw="fed_rate"></span>Fed funds rate (right axis)</label>
     </div>
     <div class="mk-chart" id="mk-chart" data-draw="chart" data-source="monthly yearly">—</div>
-    <p class="mk-note">Left axis is logarithmic, so equal distances mean equal % moves. “Growth of $100” starts each asset at 100 at its first value in the chosen years (Bitcoin data begins May 2016). Yearly view uses each year’s last month for prices and the yearly average for the Fed rate. Gold and oil (WTI crude) are monthly average prices.</p>
+    <p class="mk-note">Left axis is logarithmic, so equal distances mean equal % moves. “Growth of $100” starts each asset at 100 at its first value in the chosen years (Bitcoin data begins May 2016). Yearly view uses each year’s last month for prices and the yearly average for the Fed rate. Gold and oil (WTI crude) are monthly average prices. Candles show each month’s (or year’s) open, high, low and close from Yahoo Finance; gold and oil candles use futures prices (GC=F, CL=F).</p>
   </section>
 
   <section class="mk-panel" id="mk-years">
@@ -253,6 +256,7 @@ document.querySelectorAll('[data-freq]').forEach((b) => b.addEventListener('clic
 document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
   MK.view = b.dataset.view;
   document.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  if (MK.syncCandleUI) MK.syncCandleUI();
   dash.draw('chart');
 }));
 document.querySelectorAll('select[data-year]').forEach((s) => s.addEventListener('change', () => {
@@ -333,6 +337,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
   }
 
   dash.draw('chart', (el) => {
+    if (MK.view === 'candles' && MK.drawCandles) return MK.drawCandles(el);
     const got = getRows();
     if (got.status !== 'ok') {
       el.replaceChildren(document.createTextNode('—'));
@@ -461,6 +466,131 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
 })();
 </script>
 
+<script>
+/* Candlestick view: one asset at a time, monthly or yearly bars, Fed rate on the right axis. */
+(() => {
+  MK.candle = 'sp500';
+  const UP = '#12a383', DOWN = '#ef4444';
+  MK.syncCandleUI = () => {
+    const on = MK.view === 'candles';
+    document.querySelectorAll('select[data-candle]').forEach((s) => { s.hidden = !on; });
+    document.querySelectorAll('input[data-series]').forEach((c) => {
+      if (c.dataset.series !== 'fed_rate' && c.closest('label')) c.closest('label').hidden = on;
+    });
+  };
+  document.querySelectorAll('select[data-candle]').forEach((s) => s.addEventListener('change', () => { MK.candle = s.value; dash.draw('chart'); }));
+
+  const parseYM = d3.utcParse('%Y-%m');
+  const money = (v) => '$' + d3.format(v < 100 ? ',.2f' : ',.0f')(v);
+
+  MK.drawCandles = (el) => {
+    const d = dash.data('ohlc');
+    if (d.status !== 'ok') {
+      el.replaceChildren();
+      el.classList.toggle('dash-skeleton', d.status === 'loading');
+      el.textContent = d.status === 'error' ? 'Candle data isn’t available yet. It is created by the hourly update: on GitHub open Actions → Update market data → Run workflow.' : '—';
+      return;
+    }
+    el.classList.remove('dash-skeleton');
+    const lo = Math.min(MK.from, MK.to), hi = Math.max(MK.from, MK.to);
+    let bars = d.data.filter((r) => r.series === MK.candle)
+      .map((r) => ({key: r.month, o: +r.open, h: +r.high, l: +r.low, c: +r.close}))
+      .filter((b) => b.o > 0 && b.h > 0 && b.l > 0 && b.c > 0 && +b.key.slice(0, 4) >= lo && +b.key.slice(0, 4) <= hi)
+      .sort((a, b) => (a.key < b.key ? -1 : 1));
+    const monthly = dash.data('monthly').data || [];
+    const fedByMonth = new Map(monthly.filter((r) => r.fed_rate !== '' && r.fed_rate != null).map((r) => [String(r.date).slice(0, 7), +r.fed_rate]));
+    if (MK.freq === 'Y') {
+      const g = d3.groups(bars, (b) => b.key.slice(0, 4));
+      bars = g.map(([y, bs]) => ({key: y, o: bs[0].o, c: bs[bs.length - 1].c, h: d3.max(bs, (b) => b.h), l: d3.min(bs, (b) => b.l)}));
+      bars.forEach((b) => { const f = [...fedByMonth].filter(([k]) => k.startsWith(b.key)).map(([, v]) => v); b.fed = f.length ? d3.mean(f) : null; });
+    } else {
+      bars.forEach((b) => { b.fed = fedByMonth.has(b.key) ? fedByMonth.get(b.key) : null; });
+    }
+    el.replaceChildren();
+    if (!bars.length) { el.textContent = 'No candle data in the chosen years.'; return; }
+
+    const W = Math.max(280, el.clientWidth || 600);
+    const H = W < 520 ? 300 : 420;
+    const showFed = MK.on.fed_rate && bars.some((b) => b.fed != null);
+    const m = {t: 12, r: showFed ? 44 : 14, b: 28, l: 58};
+    const x = d3.scaleBand().domain(bars.map((b) => b.key)).range([m.l, W - m.r]).paddingInner(bars.length > 150 ? 0.15 : 0.3).paddingOuter(0.2);
+    const ymin = d3.min(bars, (b) => b.l), ymax = d3.max(bars, (b) => b.h);
+    const y = (ymax / ymin > 4 ? d3.scaleLog() : d3.scaleLinear()).domain([ymin, ymax]).range([H - m.b, m.t]).nice();
+    const yR = d3.scaleLinear().domain([0, (d3.max(bars, (b) => b.fed) || 1) * 1.1]).range([H - m.b, m.t]).nice();
+    const name = {sp500: 'S&P 500', gold: 'Gold', bitcoin: 'Bitcoin', oil: 'Oil (WTI)'}[MK.candle];
+
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+      .attr('aria-label', `${MK.freq === 'M' ? 'Monthly' : 'Yearly'} candlestick chart of ${name}, ${lo}–${hi}${showFed ? ', with the Fed funds rate on the right axis' : ''}`);
+
+    const grid = svg.append('g').attr('transform', `translate(${m.l},0)`)
+      .call(d3.axisLeft(y).ticks(6, '~s').tickSize(-(W - m.l - m.r)));
+    grid.select('.domain').remove();
+    grid.selectAll('.tick line').attr('stroke', 'var(--cds-chart-grid, rgba(128,128,128,.2))');
+    grid.selectAll('text').attr('fill', 'var(--cds-chart-axis, currentColor)');
+
+    const every = Math.max(1, Math.ceil(bars.length / Math.max(3, Math.floor(W / 80))));
+    const keyFmt = (k) => (k.length === 4 ? k : (k.slice(5) === '01' || every < 12 ? d3.utcFormat(every < 12 ? '%b %y' : '%Y')(parseYM(k)) : k.slice(0, 4)));
+    const ticks = MK.freq === 'M' && every >= 12 ? bars.map((b) => b.key).filter((k) => k.endsWith('-01') && (+k.slice(0, 4)) % Math.ceil(every / 12) === 0)
+      : bars.map((b) => b.key).filter((_, i) => i % every === 0);
+    const xa = svg.append('g').attr('transform', `translate(0,${H - m.b})`)
+      .call(d3.axisBottom(x).tickValues(ticks).tickFormat(keyFmt).tickSizeOuter(0));
+    xa.selectAll('line,path').attr('stroke', 'var(--cds-chart-axis, currentColor)');
+    xa.selectAll('text').attr('fill', 'var(--cds-chart-axis, currentColor)');
+
+    const cx = (b) => x(b.key) + x.bandwidth() / 2;
+    const g = svg.append('g');
+    g.selectAll('line').data(bars).join('line')
+      .attr('x1', cx).attr('x2', cx).attr('y1', (b) => y(b.h)).attr('y2', (b) => y(b.l))
+      .attr('stroke', (b) => (b.c >= b.o ? UP : DOWN)).attr('stroke-width', Math.max(1, Math.min(2, x.bandwidth() / 4)));
+    g.selectAll('rect').data(bars).join('rect')
+      .attr('x', (b) => x(b.key)).attr('width', Math.max(1, x.bandwidth()))
+      .attr('y', (b) => y(Math.max(b.o, b.c))).attr('height', (b) => Math.max(1, Math.abs(y(b.o) - y(b.c))))
+      .attr('fill', (b) => (b.c >= b.o ? UP : DOWN));
+
+    if (showFed) {
+      const ra = svg.append('g').attr('transform', `translate(${W - m.r},0)`).call(d3.axisRight(yR).ticks(5).tickFormat((v) => v + '%'));
+      ra.select('.domain').remove();
+      ra.selectAll('line').attr('stroke', 'var(--cds-chart-axis, currentColor)');
+      ra.selectAll('text').attr('fill', MK.color('fed_rate'));
+      svg.append('path').datum(bars).attr('fill', 'none').attr('stroke', MK.color('fed_rate')).attr('stroke-width', 2).attr('stroke-dasharray', '6 4')
+        .attr('d', d3.line().defined((b) => b.fed != null).x(cx).y((b) => yR(b.fed)));
+    }
+
+    // tooltip
+    const nowKey = new Date().toISOString().slice(0, MK.freq === 'M' ? 7 : 4);
+    const tip = document.createElement('div'); tip.className = 'mk-tip'; tip.hidden = true; el.appendChild(tip);
+    const rule = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--cds-chart-axis, currentColor)').attr('stroke-opacity', .4).attr('stroke-dasharray', '3 3').attr('display', 'none');
+    const show = (event) => {
+      const [px] = d3.pointer(event, svg.node());
+      const i = Math.max(0, Math.min(bars.length - 1, Math.floor((px - m.l - x.step() * x.paddingOuter()) / x.step())));
+      const b = bars[i];
+      rule.attr('x1', cx(b)).attr('x2', cx(b)).attr('display', null);
+      tip.replaceChildren();
+      const h = document.createElement('div'); h.style.fontWeight = '600'; h.style.marginBottom = '4px';
+      h.textContent = name + ' · ' + (b.key.length === 4 ? b.key : d3.utcFormat('%b %Y')(parseYM(b.key))) + (b.key === nowKey ? ' · open, live' : '');
+      tip.appendChild(h);
+      const chg = (b.c / b.o - 1) * 100;
+      const lines = [['Open', money(b.o)], ['High', money(b.h)], ['Low', money(b.l)], ['Close', money(b.c)], ['Change', (chg >= 0 ? '+' : '−') + Math.abs(chg).toFixed(1) + '%']];
+      if (showFed && b.fed != null) lines.push(['Fed funds rate', b.fed.toFixed(2) + '%']);
+      for (const [k, v] of lines) {
+        const r = document.createElement('div'); r.className = 'mk-tr';
+        const a = document.createElement('span'); a.textContent = k;
+        const s = document.createElement('span'); s.textContent = v;
+        if (k === 'Change') s.style.color = chg >= 0 ? UP : DOWN;
+        r.append(a, s); tip.appendChild(r);
+      }
+      tip.hidden = false;
+      const tw = tip.offsetWidth;
+      let left = cx(b) + 14; if (left + tw > W) left = cx(b) - tw - 14; if (left < 0) left = 0;
+      tip.style.left = left + 'px'; tip.style.top = (m.t + 4) + 'px';
+    };
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', Math.max(0, W - m.l - m.r)).attr('height', H - m.t - m.b)
+      .attr('fill', 'transparent').style('cursor', 'crosshair')
+      .on('pointermove', show).on('pointerdown', show).on('pointerleave', () => { tip.hidden = true; rule.attr('display', 'none'); });
+  };
+})();
+</script>
+
 <p class="mk-foot">Data: S&amp;P 500 &amp; Bitcoin via Google Finance, gold via datasets/gold-prices, WTI oil via datasets/oil-prices (EIA), Fed funds rate via FRED (FEDFUNDS). The current month is open and live (Bitcoin &amp; gold every minute, S&amp;P 500 &amp; oil hourly) and closes to its final value when the month ends — see <a href="data/markets_monthly.csv">data/markets_monthly.csv</a>.</p>
 </div>
 <script>
@@ -490,12 +620,20 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
     if (b.status === 'fulfilled' && b.value > 0) { row.bitcoin = String(b.value); parts.push('Bitcoin $' + money(b.value)); }
     if (g.status === 'fulfilled' && g.value > 0) { row.gold = String(g.value); parts.push('Gold $' + money(g.value)); }
     if (!parts.length) return;
+    const ohlc = dash.rows('ohlc');
+    if (ohlc && b.status === 'fulfilled' && b.value > 0) {
+      const btcBars = ohlc.filter((r) => r.series === 'bitcoin');
+      let bar = btcBars.find((r) => r.month === ym);
+      if (!bar && btcBars.length) { const prev = btcBars[btcBars.length - 1]; bar = {month: ym, series: 'bitcoin', open: prev.close, high: prev.close, low: prev.close, close: prev.close}; ohlc.push(bar); }
+      if (bar) { bar.close = String(b.value); bar.high = String(Math.max(+bar.high, b.value)); bar.low = String(Math.min(+bar.low, b.value)); }
+    }
     dash.setRows('monthly', rows.slice());
     document.getElementById('mk-live-text').textContent = 'Live: ' + parts.join(' · ') + ' — updated ' + now.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
     document.getElementById('mk-live').hidden = false;
   }
   // Reload the data file every 10 minutes (the GitHub Action updates it hourly), then re-apply live prices.
-  const reload = () => dash.load('monthly', 'data/markets_monthly.csv?t=' + Date.now()).then(tick).catch(() => {});
+  const reload = () => Promise.allSettled([dash.load('ohlc', 'data/markets_ohlc.csv?t=' + Date.now()), dash.load('monthly', 'data/markets_monthly.csv?t=' + Date.now())]).then(tick);
+  dash.load('ohlc', 'data/markets_ohlc.csv').catch(() => {});
   dash.load('monthly', 'data/markets_monthly.csv').then(() => { tick(); setInterval(tick, 60000); setInterval(reload, 600000); });
 })();
 </script>

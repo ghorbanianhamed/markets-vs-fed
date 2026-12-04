@@ -21,11 +21,14 @@ import datetime as dt
 import io
 import json
 import sys
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
 CSV_PATH = Path(__file__).resolve().parent.parent / "data" / "markets_monthly.csv"
+OHLC_PATH = CSV_PATH.parent / "markets_ohlc.csv"
+OHLC_SYMBOLS = {"sp500": "^GSPC", "gold": "GC=F", "bitcoin": "BTC-USD", "oil": "CL=F"}
 COLS = ["date", "sp500", "gold", "bitcoin", "oil", "fed_rate"]
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={}&cosd={}"
 GOLD_MONTHLY = "https://raw.githubusercontent.com/datasets/gold-prices/main/data/monthly.csv"
@@ -58,6 +61,52 @@ def yahoo(symbol):
     url = "https://query1.finance.yahoo.com/v8/finance/chart/" + urllib.parse.quote(symbol) + "?range=5d&interval=1d"
     meta = json.loads(get(url))["chart"]["result"][0]["meta"]
     return float(meta["regularMarketPrice"])
+
+
+def yahoo_monthly(symbol):
+    """Monthly open/high/low/close bars since 2000 for a Yahoo Finance symbol."""
+    url = ("https://query1.finance.yahoo.com/v8/finance/chart/" + urllib.parse.quote(symbol)
+           + f"?period1=946684800&period2={int(time.time())}&interval=1mo")
+    res = json.loads(get(url))["chart"]["result"][0]
+    offset = res.get("meta", {}).get("gmtoffset", 0) or 0
+    q = res["indicators"]["quote"][0]
+    bars = {}
+    for i, ts in enumerate(res.get("timestamp") or []):
+        o, h, l, c = (q[k][i] for k in ("open", "high", "low", "close"))
+        if None in (o, h, l, c):
+            continue
+        month = dt.datetime.fromtimestamp(ts + offset, dt.timezone.utc).strftime("%Y-%m")
+        bars[month] = (o, h, l, c)  # a later bar for the same month wins
+    return bars
+
+
+def update_ohlc():
+    """Write data/markets_ohlc.csv (month, series, open, high, low, close).
+    A series that fails to download keeps its previous rows."""
+    old = {}
+    if OHLC_PATH.exists():
+        for r in csv.DictReader(open(OHLC_PATH, newline="")):
+            old.setdefault(r["series"], []).append(r)
+    out = []
+    for series, symbol in OHLC_SYMBOLS.items():
+        try:
+            bars = yahoo_monthly(symbol)
+            if not bars:
+                raise ValueError("no bars")
+            for month in sorted(bars):
+                o, h, l, c = bars[month]
+                out.append({"month": month, "series": series, "open": f"{o:.4f}", "high": f"{h:.4f}",
+                            "low": f"{l:.4f}", "close": f"{c:.4f}"})
+            print(f"{symbol} monthly bars: {len(bars)}")
+        except Exception as e:
+            print(f"{symbol} monthly bars: skipped ({e})", file=sys.stderr)
+            out.extend(old.get(series, []))
+    if out:
+        with open(OHLC_PATH, "w", newline="") as f:
+            w = csv.DictWriter(f, ["month", "series", "open", "high", "low", "close"], lineterminator="\n")
+            w.writeheader()
+            w.writerows(out)
+        print("wrote", OHLC_PATH)
 
 
 def by_month(points, how):
@@ -148,3 +197,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    update_ohlc()
