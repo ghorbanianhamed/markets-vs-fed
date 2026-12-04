@@ -24,6 +24,11 @@ An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI
 | `data/markets_monthly.csv` | Monthly data: `date, sp500, gold, bitcoin, oil, fed_rate`. |
 | `sheets/build_sheet.py` | Builds (S&P 500, gold, Bitcoin and Fed rate only) a Google-Sheets-ready workbook (`markets.xlsx`) with live `GOOGLEFINANCE` / `IMPORTDATA` formulas, a Monthly/Yearly dropdown and a dual-axis chart. Requires `openpyxl`. Upload to Google Drive and open with Google Sheets. |
 
+## Live updates
+
+- **Bitcoin and gold are live:** the page fetches their current prices in your browser every minute (Coinbase, with CoinGecko as backup, and gold-api.com) and uses them for the current month.
+- **Everything else refreshes every 6 hours:** [`.github/workflows/update-data.yml`](.github/workflows/update-data.yml) runs [`scripts/update_data.py`](scripts/update_data.py), which pulls fresh data from FRED (`SP500`, `CBBTCUSD`, `DCOILWTICO`, `FEDFUNDS`/`DFF`) and the gold sources, then commits `data/markets_monthly.csv`. Run it any time from the **Actions** tab → *Update market data* → *Run workflow*.
+
 ## Data sources & notes
 
 | Series | Source | Definition |
@@ -34,7 +39,7 @@ An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI
 | Oil (WTI) | [datasets/oil-prices](https://github.com/datasets/oil-prices) (US EIA) | Monthly **average** WTI crude price, USD per barrel |
 | Fed funds rate | FRED `FEDFUNDS` | Effective federal funds rate, monthly average (%) |
 
-- The CSV is a snapshot taken on **4 Dec 2026**; December 2026 values are month-to-date.
+- The current month's values are month-to-date (gold: live spot price until the monthly average is published).
 - Yearly view uses each year's last month for prices and the yearly average for the Fed rate.
 
 ## Run locally
@@ -50,8 +55,5 @@ python3 -m http.server 8000
 
 Settings → Pages → *Deploy from a branch* → `main` / root. The dashboard will be at `https://<your-user>.github.io/markets-vs-fed/`.
 
-## Updating the data
-
-Replace `data/markets_monthly.csv` with a newer export (same columns) and commit.
 
 *Not financial advice.*

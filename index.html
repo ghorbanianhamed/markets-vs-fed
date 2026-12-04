@@ -11,6 +11,8 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 #dash-root{padding:16px}
 .dash-select{font:inherit;font-size:.85rem;padding:4px 6px;border-radius:6px;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg)}
 .dash-skeleton{background:linear-gradient(90deg,var(--color-border-line),transparent,var(--color-border-line));opacity:.5;border-radius:8px}
+.mk-live{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;margin:6px 0 0;opacity:.85}
+.mk-live i{width:8px;height:8px;border-radius:50%;background:#2e9d5b;box-shadow:0 0 0 3px rgba(46,157,91,.2)}
 .mk-foot{font-size:.75rem;opacity:.6;text-align:center;margin-top:8px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
@@ -39,7 +41,9 @@ window.dash = (function () {
     data, calc: (id, o) => { calcs[id] = o; },
     draw: (name, fn) => { if (fn) draws[name] = fn; if (draws[name] && document.readyState !== 'loading') runDraw(name); },
     onData: (fn) => { listeners.push(fn); fn(); },
-    load: (id, url) => d3.csv(url).then((rows) => { raw[id] = rows; all(); })
+    load: (id, url) => d3.csv(url).then((rows) => { raw[id] = rows; all(); }),
+    rows: (id) => raw[id],
+    setRows: (id, rows) => { raw[id] = rows; for (const k in cache) delete cache[k]; all(); }
   };
 })();
 </script>
@@ -87,6 +91,7 @@ window.dash = (function () {
   <header id="mk-head">
     <h1 class="mk-h1">Markets vs the Fed — S&amp;P 500, Gold, Bitcoin, Oil &amp; the Fed funds rate</h1>
     <p class="mk-lede">$100 put in the S&amp;P 500 in <span data-draw="kv" data-k="sp500" data-f="since">—</span> is now worth $<b data-draw="kv" data-k="sp500" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=sp500">—</b>; in gold, $<b data-draw="kv" data-k="gold" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=gold">—</b>; and in Bitcoin since <span data-draw="kv" data-k="bitcoin" data-f="since">—</span>, $<b data-draw="kv" data-k="bitcoin" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=bitcoin">—</b>. In US oil (WTI), $<b data-draw="kv" data-k="oil" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=oil">—</b>. The Fed funds rate is <b data-draw="kv" data-k="fed_rate" data-f="latest" data-source="kpi" data-field="latest" data-where="series=fed_rate">—</b>%.</p>
+    <p class="mk-live" id="mk-live" hidden><i></i><span id="mk-live-text"></span></p>
   </header>
 
   <section class="mk-kpis" id="mk-kpis" data-source="kpi">
@@ -436,8 +441,41 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
 })();
 </script>
 
-<p class="mk-foot">Data: S&amp;P 500 &amp; Bitcoin via Google Finance, gold via datasets/gold-prices, WTI oil via datasets/oil-prices (EIA), Fed funds rate via FRED (FEDFUNDS). Snapshot 4 Dec 2026 — see <a href="data/markets_monthly.csv">data/markets_monthly.csv</a>.</p>
+<p class="mk-foot">Data: S&amp;P 500 &amp; Bitcoin via Google Finance, gold via datasets/gold-prices, WTI oil via datasets/oil-prices (EIA), Fed funds rate via FRED (FEDFUNDS). Bitcoin &amp; gold prices are live; other data refreshes every 6 hours — see <a href="data/markets_monthly.csv">data/markets_monthly.csv</a>.</p>
 </div>
-<script>dash.load('monthly', 'data/markets_monthly.csv');</script>
+<script>
+/* Live prices: Bitcoin and gold are fetched in the browser every minute and
+   replace the current month's value. Other series update via the GitHub Action. */
+(() => {
+  const getJSON = async (url) => { const r = await fetch(url, {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); };
+  const btc = async () => {
+    try { return +(await getJSON('https://api.coinbase.com/v2/prices/BTC-USD/spot')).data.amount; }
+    catch (e) { return +(await getJSON('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd')).bitcoin.usd; }
+  };
+  const gold = async () => +(await getJSON('https://api.gold-api.com/price/XAU')).price;
+  const money = d3.format(',.2f');
+  async function tick() {
+    const rows = dash.rows('monthly');
+    if (!rows) return;
+    const [b, g] = await Promise.allSettled([btc(), gold()]);
+    const now = new Date();
+    const ym = now.toISOString().slice(0, 7);
+    let row = rows.find((r) => String(r.date).slice(0, 7) === ym);
+    if (!row) {
+      const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
+      row = {date: end, sp500: '', gold: '', bitcoin: '', oil: '', fed_rate: ''};
+      rows.push(row);
+    }
+    const parts = [];
+    if (b.status === 'fulfilled' && b.value > 0) { row.bitcoin = String(b.value); parts.push('Bitcoin $' + money(b.value)); }
+    if (g.status === 'fulfilled' && g.value > 0) { row.gold = String(g.value); parts.push('Gold $' + money(g.value)); }
+    if (!parts.length) return;
+    dash.setRows('monthly', rows.slice());
+    document.getElementById('mk-live-text').textContent = 'Live: ' + parts.join(' · ') + ' — updated ' + now.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+    document.getElementById('mk-live').hidden = false;
+  }
+  dash.load('monthly', 'data/markets_monthly.csv').then(() => { tick(); setInterval(tick, 60000); });
+})();
+</script>
 </body>
 </html>

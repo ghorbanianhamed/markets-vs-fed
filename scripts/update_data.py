@@ -1,0 +1,125 @@
+"""Refresh data/markets_monthly.csv with the latest market data.
+
+Run by .github/workflows/update-data.yml every few hours (free on public repos).
+Only recent months are rewritten; older history in the CSV is kept as is.
+Each source is optional: if one fails, its column keeps its previous values.
+
+  S&P 500   FRED SP500        last close of each month
+  Bitcoin   FRED CBBTCUSD     last daily price of each month (Coinbase)
+  Oil (WTI) FRED DCOILWTICO   monthly average of daily prices, $/barrel
+  Fed rate  FRED FEDFUNDS     monthly; current month = average of daily DFF so far
+  Gold      datasets/gold-prices monthly average; current month = spot (gold-api.com)
+"""
+import csv
+import datetime as dt
+import io
+import json
+import sys
+import urllib.request
+from pathlib import Path
+
+CSV_PATH = Path(__file__).resolve().parent.parent / "data" / "markets_monthly.csv"
+COLS = ["date", "sp500", "gold", "bitcoin", "oil", "fed_rate"]
+FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={}&cosd={}"
+GOLD_MONTHLY = "https://raw.githubusercontent.com/datasets/gold-prices/main/data/monthly.csv"
+GOLD_SPOT = "https://api.gold-api.com/price/XAU"
+
+
+def get(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "markets-vs-fed-updater"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read().decode("utf-8")
+
+
+def series(text):
+    """Parse a two-column CSV (date, value) into [(YYYY-MM-DD, float)], skipping blanks and '.'."""
+    out = []
+    rows = csv.reader(io.StringIO(text))
+    next(rows, None)
+    for row in rows:
+        if len(row) < 2:
+            continue
+        try:
+            out.append((row[0][:10], float(row[1])))
+        except ValueError:
+            pass
+    return out
+
+
+def by_month(points, how):
+    groups = {}
+    for d, v in points:
+        groups.setdefault(d[:7], []).append(v)
+    if how == "last":
+        return {m: vs[-1] for m, vs in groups.items()}
+    return {m: sum(vs) / len(vs) for m, vs in groups.items()}
+
+
+def month_end(y, m):
+    nxt = dt.date(y + (m == 12), m % 12 + 1, 1)
+    return (nxt - dt.timedelta(days=1)).isoformat()
+
+
+def main():
+    today = dt.date.today()
+    start = dt.date(today.year - 1, today.month, 1)
+    rows = {r["date"][:7]: r for r in csv.DictReader(open(CSV_PATH, newline=""))}
+
+    y, m = 2000, 1
+    while (y, m) <= (today.year, today.month):
+        key = f"{y:04d}-{m:02d}"
+        if key not in rows:
+            rows[key] = {c: "" for c in COLS}
+        rows[key]["date"] = month_end(y, m)
+        y, m = (y + (m == 12), m % 12 + 1)
+
+    updates = {}
+
+    def fred(sid, how):
+        try:
+            updates_for = by_month(series(get(FRED.format(sid, start.isoformat()))), how)
+            print(f"{sid}: {len(updates_for)} months")
+            return updates_for
+        except Exception as e:  # keep old values on any failure
+            print(f"{sid}: skipped ({e})", file=sys.stderr)
+            return {}
+
+    updates["sp500"] = fred("SP500", "last")
+    updates["bitcoin"] = fred("CBBTCUSD", "last")
+    updates["oil"] = fred("DCOILWTICO", "mean")
+    fed = fred("DFF", "mean")
+    fed.update(fred("FEDFUNDS", "mean"))  # official monthly figure wins where published
+    updates["fed_rate"] = fed
+
+    gold = {}
+    try:
+        gold = by_month(series(get(GOLD_MONTHLY)), "mean")
+        gold = {k: v for k, v in gold.items() if k >= start.isoformat()[:7]}
+        print(f"gold monthly: {len(gold)} months")
+    except Exception as e:
+        print(f"gold monthly: skipped ({e})", file=sys.stderr)
+    try:
+        spot = float(json.loads(get(GOLD_SPOT))["price"])
+        cur = today.isoformat()[:7]
+        if spot > 0 and cur not in gold:
+            gold[cur] = spot
+            print(f"gold spot: {spot}")
+    except Exception as e:
+        print(f"gold spot: skipped ({e})", file=sys.stderr)
+    updates["gold"] = gold
+
+    for col, values in updates.items():
+        for month, v in values.items():
+            if month in rows:
+                rows[month][col] = f"{v:.4f}".rstrip("0").rstrip(".") if col != "fed_rate" else f"{v:.2f}"
+
+    with open(CSV_PATH, "w", newline="") as f:
+        w = csv.DictWriter(f, COLS, lineterminator="\n")
+        w.writeheader()
+        for key in sorted(rows):
+            w.writerow({c: rows[key].get(c, "") for c in COLS})
+    print("wrote", CSV_PATH)
+
+
+if __name__ == "__main__":
+    main()
