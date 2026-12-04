@@ -13,6 +13,8 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 .dash-skeleton{background:linear-gradient(90deg,var(--color-border-line),transparent,var(--color-border-line));opacity:.5;border-radius:8px}
 .mk-live{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;margin:6px 0 0;opacity:.85}
 .mk-live i{width:8px;height:8px;border-radius:50%;background:#2e9d5b;box-shadow:0 0 0 3px rgba(46,157,91,.2)}
+@keyframes mkpulse{0%{r:4;opacity:.9}100%{r:13;opacity:0}}
+.mk-pulse{animation:mkpulse 1.6s ease-out infinite}
 .mk-foot{font-size:.75rem;opacity:.6;text-align:center;margin-top:8px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
@@ -390,6 +392,20 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
         .attr('stroke-linejoin', 'round').attr('d', line);
     }
 
+    // open (current) month or year: live, month-to-date point
+    const nowISO = new Date().toISOString();
+    const isOpen = (r) => r && (MK.freq === 'M' ? r.date.toISOString().slice(0, 7) === nowISO.slice(0, 7) : r.date.getUTCFullYear() === +nowISO.slice(0, 4));
+    const lastRow = rows[rows.length - 1];
+    if (isOpen(lastRow)) {
+      for (const s of MK.series) {
+        const v = val(lastRow, s.k);
+        if (!MK.on[s.k] || v == null || (s.k !== 'fed_rate' && v <= 0)) continue;
+        const cy = (s.k === 'fed_rate' ? yR : yL)(v);
+        svg.append('circle').attr('class', 'mk-pulse').attr('cx', x(lastRow.date)).attr('cy', cy).attr('r', 4).attr('fill', s.color);
+        svg.append('circle').attr('cx', x(lastRow.date)).attr('cy', cy).attr('r', 4).attr('fill', s.color).attr('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
+      }
+    }
+
     // hover
     const rule = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--cds-chart-axis, currentColor)').attr('stroke-opacity', .4).attr('display', 'none');
     const dots = svg.append('g').attr('display', 'none');
@@ -412,7 +428,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
       tip.replaceChildren();
       const h = document.createElement('div');
       h.style.fontWeight = '600'; h.style.marginBottom = '4px';
-      h.textContent = fmtDate(r.date) + (MK.freq === 'Y' && r.year === new Date().getUTCFullYear() ? ' (to date)' : '');
+      h.textContent = fmtDate(r.date) + (isOpen(r) ? (MK.freq === 'M' ? ' · open month, live' : ' (to date, live)') : '');
       tip.appendChild(h);
       for (const s of MK.series) {
         if (!MK.on[s.k]) continue;
@@ -441,7 +457,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
 })();
 </script>
 
-<p class="mk-foot">Data: S&amp;P 500 &amp; Bitcoin via Google Finance, gold via datasets/gold-prices, WTI oil via datasets/oil-prices (EIA), Fed funds rate via FRED (FEDFUNDS). Bitcoin &amp; gold prices are live; other data refreshes every 6 hours — see <a href="data/markets_monthly.csv">data/markets_monthly.csv</a>.</p>
+<p class="mk-foot">Data: S&amp;P 500 &amp; Bitcoin via Google Finance, gold via datasets/gold-prices, WTI oil via datasets/oil-prices (EIA), Fed funds rate via FRED (FEDFUNDS). The current month is open and live (Bitcoin &amp; gold every minute, S&amp;P 500 &amp; oil hourly) and closes to its final value when the month ends — see <a href="data/markets_monthly.csv">data/markets_monthly.csv</a>.</p>
 </div>
 <script>
 /* Live prices: Bitcoin and gold are fetched in the browser every minute and
@@ -474,7 +490,9 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
     document.getElementById('mk-live-text').textContent = 'Live: ' + parts.join(' · ') + ' — updated ' + now.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
     document.getElementById('mk-live').hidden = false;
   }
-  dash.load('monthly', 'data/markets_monthly.csv').then(() => { tick(); setInterval(tick, 60000); });
+  // Reload the data file every 10 minutes (the GitHub Action updates it hourly), then re-apply live prices.
+  const reload = () => dash.load('monthly', 'data/markets_monthly.csv?t=' + Date.now()).then(tick).catch(() => {});
+  dash.load('monthly', 'data/markets_monthly.csv').then(() => { tick(); setInterval(tick, 60000); setInterval(reload, 600000); });
 })();
 </script>
 </body>

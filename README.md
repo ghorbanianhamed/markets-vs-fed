@@ -24,10 +24,14 @@ An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI
 | `data/markets_monthly.csv` | Monthly data: `date, sp500, gold, bitcoin, oil, fed_rate`. |
 | `sheets/build_sheet.py` | Builds (S&P 500, gold, Bitcoin and Fed rate only) a Google-Sheets-ready workbook (`markets.xlsx`) with live `GOOGLEFINANCE` / `IMPORTDATA` formulas, a Monthly/Yearly dropdown and a dual-axis chart. Requires `openpyxl`. Upload to Google Drive and open with Google Sheets. |
 
-## Live updates
+## Live updates — the current month is "open"
 
-- **Bitcoin and gold are live:** the page fetches their current prices in your browser every minute (Coinbase, with CoinGecko as backup, and gold-api.com) and uses them for the current month.
-- **Everything else refreshes every 6 hours:** [`.github/workflows/update-data.yml`](.github/workflows/update-data.yml) runs [`scripts/update_data.py`](scripts/update_data.py), which pulls fresh data from FRED (`SP500`, `CBBTCUSD`, `DCOILWTICO`, `FEDFUNDS`/`DFF`) and the gold sources, then commits `data/markets_monthly.csv`. Run it any time from the **Actions** tab → *Update market data* → *Run workflow*.
+- **The current month is live.** Its point on the chart (pulsing dot) shows the latest prices, month to date.
+  - **Bitcoin and gold:** fetched in your browser every minute (Coinbase with CoinGecko as backup, and gold-api.com).
+  - **S&P 500 and oil:** updated every hour by [`.github/workflows/update-data.yml`](.github/workflows/update-data.yml), which runs [`scripts/update_data.py`](scripts/update_data.py) using Yahoo Finance quotes. Oil's live value is the WTI front-month futures price.
+  - The page reloads the data file every 10 minutes.
+- **When the month ends, it closes** like every earlier month. The next hourly run replaces the live value with the final one from FRED (`SP500`, `CBBTCUSD`, `DCOILWTICO`, `FEDFUNDS`) and the gold dataset: the month-end close for the S&P 500 and Bitcoin, and the monthly average for gold, oil and the Fed rate.
+- Run the updater any time: **Actions** tab → *Update market data* → *Run workflow*.
 
 ## Data sources & notes
 

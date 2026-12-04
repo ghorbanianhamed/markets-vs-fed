@@ -9,12 +9,19 @@ Each source is optional: if one fails, its column keeps its previous values.
   Oil (WTI) FRED DCOILWTICO   monthly average of daily prices, $/barrel
   Fed rate  FRED FEDFUNDS     monthly; current month = average of daily DFF so far
   Gold      datasets/gold-prices monthly average; current month = spot (gold-api.com)
+
+The CURRENT month is "open": it shows the latest live price (Yahoo Finance quotes
+for S&P 500, WTI oil futures and Bitcoin; gold-api.com spot for gold). When the
+month ends, the next run replaces it with the final value from the sources above
+(month-end close, or monthly average for gold, oil and the Fed rate), so it
+"closes" like every earlier month.
 """
 import csv
 import datetime as dt
 import io
 import json
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -26,7 +33,7 @@ GOLD_SPOT = "https://api.gold-api.com/price/XAU"
 
 
 def get(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "markets-vs-fed-updater"})
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (markets-vs-fed updater)"})
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read().decode("utf-8")
 
@@ -44,6 +51,13 @@ def series(text):
         except ValueError:
             pass
     return out
+
+
+def yahoo(symbol):
+    """Latest price for a Yahoo Finance symbol, e.g. ^GSPC, CL=F, BTC-USD."""
+    url = "https://query1.finance.yahoo.com/v8/finance/chart/" + urllib.parse.quote(symbol) + "?range=5d&interval=1d"
+    meta = json.loads(get(url))["chart"]["result"][0]["meta"]
+    return float(meta["regularMarketPrice"])
 
 
 def by_month(points, how):
@@ -107,6 +121,17 @@ def main():
     except Exception as e:
         print(f"gold spot: skipped ({e})", file=sys.stderr)
     updates["gold"] = gold
+
+    # Open (current) month: latest live quote wins over the partial-month value.
+    cur = today.isoformat()[:7]
+    for col, symbol in (("sp500", "^GSPC"), ("oil", "CL=F"), ("bitcoin", "BTC-USD")):
+        try:
+            price = yahoo(symbol)
+            if price > 0:
+                updates[col][cur] = price
+                print(f"{symbol} live: {price}")
+        except Exception as e:  # fall back to the latest daily value from FRED
+            print(f"{symbol} live: skipped ({e})", file=sys.stderr)
 
     for col, values in updates.items():
         for month, v in values.items():
