@@ -87,6 +87,15 @@ window.dash = (function () {
 .mk-tip .mk-tr span:first-child{display:inline-flex;align-items:center;gap:6px}
 .mk-tip i{display:inline-block;width:8px;height:8px;border-radius:50%}
 .mk-note{font-size:.78rem;opacity:.7;margin:8px 0 0;line-height:1.45}
+.mk-calc-form{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin-bottom:12px}
+.mk-calc-form label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;opacity:.85}
+.mk-calc-form input{font:inherit;font-size:1rem;padding:6px 8px;border-radius:6px;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);width:150px}
+.mk-calc-form select{font-size:1rem}
+.mk-calc-chart{position:relative;width:100%;min-height:260px}
+.mk-calc-chart svg{display:block;overflow:visible}
+.mk-calc td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.mk-calc tr.mk-off td{opacity:.4}
+.mk-calc td:first-child label{cursor:pointer;display:inline-flex;align-items:center;gap:4px}
 .mk-tablewrap{overflow-x:auto;max-height:420px;overflow-y:auto}
 .mk-table{width:100%;border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums}
 .mk-table th,.mk-table td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
@@ -191,6 +200,21 @@ window.dash = (function () {
     </div>
     <div class="mk-chart" id="mk-chart" data-draw="chart" data-source="monthly yearly">—</div>
     <p class="mk-note">In “Growth of $100” the left axis is logarithmic, so equal distances mean equal % moves. “Price” draws every line on its own scale in the same chart, so each line’s ups and downs are visible even over one year; hover to read the actual prices (the Fed rate, 10-year Treasury yield, inflation, GDP growth and unemployment share the right % axis). “Growth of $100” starts each asset at 100 at its first value in the chosen years (Bitcoin data begins May 2016, oil January 1986, Toronto homes January 1996). Yearly view uses each year’s last month for prices, and the yearly average for the Fed rate and Toronto home prices (as TRREB reports them). Toronto prices are in Canadian dollars. Gold and oil (WTI crude) are monthly average prices. Candles show each month’s (or year’s) open, high, low and close from Yahoo Finance; gold and oil candles use futures prices (GC=F, CL=F).</p>
+  </section>
+
+  <section class="mk-panel" id="mk-calc">
+    <h2>Compound growth calculator</h2>
+    <div class="mk-calc-form">
+      <label>Amount invested<input type="number" id="calc-amt" value="10000" min="1" step="100" inputmode="decimal"></label>
+      <label>Start year<select class="dash-select" id="calc-from"><option>1984</option><option>1985</option><option>1986</option><option>1987</option><option>1988</option><option>1989</option><option>1990</option><option>1991</option><option>1992</option><option>1993</option><option>1994</option><option>1995</option><option>1996</option><option>1997</option><option>1998</option><option>1999</option><option>2000</option><option>2001</option><option>2002</option><option>2003</option><option>2004</option><option>2005</option><option>2006</option><option>2007</option><option>2008</option><option>2009</option><option>2010</option><option>2011</option><option>2012</option><option>2013</option><option>2014</option><option>2015</option><option>2016</option><option>2017</option><option>2018</option><option>2019</option><option>2020</option><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option>2026</option></select></label>
+      <label>End year<select class="dash-select" id="calc-to"><option>1984</option><option>1985</option><option>1986</option><option>1987</option><option>1988</option><option>1989</option><option>1990</option><option>1991</option><option>1992</option><option>1993</option><option>1994</option><option>1995</option><option>1996</option><option>1997</option><option>1998</option><option>1999</option><option>2000</option><option>2001</option><option>2002</option><option>2003</option><option>2004</option><option>2005</option><option>2006</option><option>2007</option><option>2008</option><option>2009</option><option>2010</option><option>2011</option><option>2012</option><option>2013</option><option>2014</option><option>2015</option><option>2016</option><option>2017</option><option>2018</option><option>2019</option><option>2020</option><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option>2026</option></select></label>
+    </div>
+    <div class="mk-calc-chart" id="calc-chart"></div>
+    <div class="mk-tablewrap"><table class="mk-table mk-calc">
+      <thead><tr><th>Invested in</th><th>From</th><th>To</th><th>Final value</th><th>Profit</th><th>Total %</th><th>Per year (compounded)</th></tr></thead>
+      <tbody id="calc-rows"></tbody>
+    </table></div>
+    <p class="mk-note">Buy at the start month, sell at the end month; nothing added or withdrawn. “Per year” is the compound annual growth rate: the steady yearly return that turns the amount into the final value. “Cash at the Fed rate” earns the Fed funds rate each month, like a high-interest savings account. “Inflation” shows what the amount must grow to just to keep its buying power (from monthly CPI inflation). Prices only: no dividends, rent, fees or taxes. Toronto homes are in Canadian dollars. Untick a row to hide its line.</p>
   </section>
 
   <section class="mk-panel" id="mk-years">
@@ -727,6 +751,125 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
 })();
 </script>
 
+<script>
+/* Compound growth calculator: invest an amount at the start month, hold to the end month. */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const amtEl = $('calc-amt'), fromEl = $('calc-from'), toEl = $('calc-to'), chart = $('calc-chart'), tbody = $('calc-rows');
+  fromEl.value = '2000'; toEl.value = String(new Date().getUTCFullYear());
+  const hidden = new Set();
+  const ASSETS = ['sp500', 'gold', 'bitcoin', 'oil', 'toronto_home'];
+  const EXTRA = [{k: 'cash', name: 'Cash at the Fed rate', color: '#5a9e3a', dash: '6 4'}, {k: 'cpi', name: 'Inflation (to keep up)', color: '#e11d48', dash: '9 3 2 3'}];
+  const parseD = d3.utcParse('%Y-%m-%d');
+  const ym = d3.utcFormat('%b %Y');
+  const has = (v) => v !== null && v !== undefined && v !== '';
+
+  function compute() {
+    const rows = dash.rows('monthly');
+    if (!rows) return null;
+    let a = +fromEl.value, b = +toEl.value;
+    if (a > b) [a, b] = [b, a];
+    const amt = Math.max(0, +amtEl.value || 0);
+    const inRange = rows.filter((r) => { const y = +String(r.date).slice(0, 4); return y >= a && y <= b; })
+      .map((r) => ({...r, d: (() => { const d = parseD(String(r.date)); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); })()}));
+    const out = [];
+    for (const k of ASSETS) {
+      const s = MK.series.find((x) => x.k === k);
+      const pts = inRange.filter((r) => has(r[k]) && +r[k] > 0);
+      // an asset whose data starts later (Bitcoin 2016, Toronto 1996) starts at its first month; the From column shows it
+      if (!pts.length) { out.push({k, name: s.name, color: s.color, none: true}); continue; }
+      const p0 = +pts[0][k];
+      out.push({k, name: s.name, color: s.color, cur: s.cur || '$', line: pts.map((r) => ({d: r.d, v: amt * +r[k] / p0})), start: pts[0].d, end: pts[pts.length - 1].d});
+    }
+    // cash: compounds monthly at the Fed rate; inflation: grows with monthly CPI inflation
+    for (const e of EXTRA) {
+      const col = e.k === 'cash' ? 'fed_rate' : 'inflation';
+      let v = amt; const line = [];
+      for (const r of inRange) {
+        if (line.length) { const rate = has(r[col]) ? +r[col] : null; if (rate != null) v *= e.k === 'cash' ? 1 + rate / 1200 : Math.pow(1 + rate / 100, 1 / 12); }
+        line.push({d: r.d, v});
+      }
+      if (line.length) out.push({...e, cur: '$', line, start: line[0].d, end: line[line.length - 1].d});
+    }
+    for (const o of out) {
+      if (o.none) continue;
+      const last = o.line[o.line.length - 1].v;
+      const yrs = (o.end - o.start) / (365.25 * 864e5);
+      o.final = last; o.profit = last - amt; o.total = amt ? (last / amt - 1) * 100 : 0;
+      o.cagr = yrs > 0.05 && amt ? (Math.pow(last / amt, 1 / yrs) - 1) * 100 : null;
+    }
+    return {out, amt, a, b};
+  }
+
+  const money = (cur, v) => (v < 0 ? '−' : '') + cur + d3.format(',.0f')(Math.abs(v));
+  const pct = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + d3.format(',.1f')(Math.abs(v)) + '%';
+
+  function render() {
+    const res = compute();
+    if (!res) return;
+    const {out, amt} = res;
+    tbody.replaceChildren();
+    for (const o of out) {
+      const tr = document.createElement('tr');
+      if (hidden.has(o.k)) tr.className = 'mk-off';
+      const td0 = document.createElement('td');
+      const lab = document.createElement('label');
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !hidden.has(o.k); cb.disabled = !!o.none;
+      cb.addEventListener('change', () => { cb.checked ? hidden.delete(o.k) : hidden.add(o.k); render(); });
+      const dot = document.createElement('i'); dot.style.background = o.color;
+      lab.append(cb, dot, o.name); td0.appendChild(lab); tr.appendChild(td0);
+      const cells = o.none ? ['—', '—', 'no data in these years', '', '', ''] : [ym(o.start), ym(o.end), money(o.cur, o.final), money(o.cur, o.profit), pct(o.total), o.cagr == null ? '—' : pct(o.cagr)];
+      cells.forEach((t, i) => { const td = document.createElement('td'); td.textContent = t; if (!o.none && i >= 3) td.className = (i === 3 ? o.profit : i === 4 ? o.total : o.cagr) >= 0 ? 'mk-pos' : 'mk-neg'; tr.appendChild(td); });
+      tbody.appendChild(tr);
+    }
+    // chart
+    chart.replaceChildren();
+    const shown = out.filter((o) => !o.none && !hidden.has(o.k));
+    const W = chart.clientWidth || 800, H = 260, m = {t: 10, r: 16, b: 26, l: 70};
+    if (!shown.length || !amt) return;
+    const all = shown.flatMap((o) => o.line);
+    const x = d3.scaleUtc(d3.extent(all, (p) => p.d), [m.l, W - m.r]);
+    const y = d3.scaleLinear([0, d3.max(all, (p) => p.v)], [H - m.b, m.t]).nice();
+    const svg = d3.select(chart).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+      .attr('aria-label', `Value of ${amt} invested over time, by asset`);
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, W / 110)).tickSizeOuter(0)).call((g) => g.select('.domain').attr('stroke', 'var(--color-border-line)'));
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((v) => '$' + d3.format('~s')(v)).tickSize(-(W - m.l - m.r)))
+      .call((g) => g.select('.domain').remove()).call((g) => g.selectAll('.tick line').attr('stroke', 'var(--color-border-line)').attr('stroke-opacity', 0.6));
+    svg.selectAll('text').attr('fill', 'currentColor').attr('font-size', 11);
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(amt)).attr('y2', y(amt)).attr('stroke', 'currentColor').attr('stroke-opacity', 0.35).attr('stroke-dasharray', '2 3');
+    const line = d3.line().x((p) => x(p.d)).y((p) => y(p.v));
+    for (const o of shown) {
+      svg.append('path').datum(o.line).attr('fill', 'none').attr('stroke', o.color).attr('stroke-width', 2).attr('stroke-dasharray', o.dash || null).attr('d', line);
+      const l = o.line[o.line.length - 1];
+      svg.append('circle').attr('cx', x(l.d)).attr('cy', y(l.v)).attr('r', 3.5).attr('fill', o.color);
+    }
+    // hover
+    const tip = document.createElement('div'); tip.className = 'mk-tip'; tip.hidden = true; chart.appendChild(tip);
+    const rule = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'currentColor').attr('stroke-opacity', 0.3).attr('display', 'none');
+    const show = (ev) => {
+      const [px] = d3.pointer(ev); const d = x.invert(px);
+      rule.attr('x1', px).attr('x2', px).attr('display', null);
+      tip.replaceChildren();
+      const h = document.createElement('div'); h.style.fontWeight = '600'; h.style.marginBottom = '4px'; h.textContent = ym(d); tip.appendChild(h);
+      for (const o of shown) {
+        const p = o.line[Math.max(0, d3.bisector((q) => q.d).right(o.line, d) - 1)];
+        if (!p || p.d > d) continue;
+        const row = document.createElement('div'); row.className = 'mk-tr';
+        const a = document.createElement('span'); const i = document.createElement('i'); i.style.background = o.color; a.append(i, o.name);
+        const b = document.createElement('span'); b.textContent = money(o.cur, p.v); row.append(a, b); tip.appendChild(row);
+      }
+      tip.hidden = false;
+      let left = px + 14; if (left + tip.offsetWidth > W) left = px - tip.offsetWidth - 14;
+      tip.style.left = Math.max(0, left) + 'px'; tip.style.top = m.t + 'px';
+    };
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+      .on('pointermove', show).on('pointerdown', show).on('pointerleave', () => { tip.hidden = true; rule.attr('display', 'none'); });
+  }
+  for (const el of [amtEl, fromEl, toEl]) el.addEventListener('input', render);
+  window.addEventListener('resize', render);
+  dash.onData(render);
+})();
+</script>
 <p class="mk-foot">Data: S&amp;P 500 &amp; Bitcoin via Google Finance, gold via datasets/gold-prices, WTI oil via datasets/oil-prices (EIA), Fed funds rate, 10-year Treasury yield, CPI inflation, real GDP growth and unemployment via FRED (FEDFUNDS, GS10, CPIAUCNS, GDPC1, UNRATE; GDP is quarterly, shown on each month of its quarter); Toronto home price = TRREB MLS® average price, all home types, Greater Toronto Area, in Canadian dollars (monthly from 1996, added after TRREB publishes early the next month). The current month is open and live (Bitcoin &amp; gold every minute, S&amp;P 500 &amp; oil hourly) and closes to its final value when the month ends — see <a href="data/markets_monthly.csv">data/markets_monthly.csv</a>.</p>
 </div>
 <script>

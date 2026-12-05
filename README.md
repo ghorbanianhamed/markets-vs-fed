@@ -17,6 +17,7 @@ An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI
   - Hover for exact values
   - Assets use a logarithmic left axis; the Fed rate (dashed) uses the right axis.
 - **Candles view** — pick *Candles* and an asset to see monthly or yearly candlesticks (open, high, low, close from Yahoo Finance; gold and oil use futures prices), with the Fed rate on the right axis.
+- **Compound growth calculator** — under the main chart: enter an amount and a start and end year to see what it grew to in each asset, the profit, the total % and the compound yearly return, compared with cash earning the Fed rate and with inflation
 - **Year-by-year table** — year-end values, annual % returns and the average Fed rate.
 
 ## Files
