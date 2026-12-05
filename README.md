@@ -1,8 +1,8 @@
-# Markets vs the Fed — S&P 500, Gold, Bitcoin, Oil, Interest Rates & Inflation (1984–today)
+# Markets vs the Fed — S&P 500, Gold, Bitcoin, Oil, Toronto Homes, Interest Rates & Inflation (1984–today)
 
 ![Financial analysis & reporting](https://img.shields.io/badge/Financial-analysis%20%26%20reporting-0f766e?style=flat) ![Data visualization interactive charts](https://img.shields.io/badge/Data%20visualization-interactive%20charts-b45309?style=flat) ![Macroeconomics interest rates vs markets](https://img.shields.io/badge/Macroeconomics-interest%20rates%20vs%20markets-7c3aed?style=flat) ![Time series monthly & yearly](https://img.shields.io/badge/Time%20series-monthly%20%26%20yearly-2563eb?style=flat) ![Technical analysis candlestick charts](https://img.shields.io/badge/Technical%20analysis-candlestick%20charts-15803d?style=flat) ![Asset comparison growth of $100](https://img.shields.io/badge/Asset%20comparison-growth%20of%20%24100-c2410c?style=flat) ![ETL automated data pipeline](https://img.shields.io/badge/ETL-automated%20data%20pipeline-374151?style=flat)
 
-An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI), the US Federal funds rate, the 10-year Treasury yield and US inflation since January 1984.
+An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI), the average home price in Toronto, the US Federal funds rate, the 10-year Treasury yield and US inflation since January 1984.
 
 <h3><a href="https://ghorbanianhamed.github.io/markets-vs-fed/"><img src="apple-touch-icon.png" width="32" height="32" align="absmiddle" alt="Markets vs the Fed icon"></a>&nbsp; Live dashboard: <a href="https://ghorbanianhamed.github.io/markets-vs-fed/">ghorbanianhamed.github.io/markets-vs-fed</a></h3>
 
@@ -24,7 +24,7 @@ An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI
 | Path | What it is |
 |---|---|
 | `index.html` | The dashboard (plain HTML + [d3](https://d3js.org) v7, no build step). |
-| `data/markets_monthly.csv` | Monthly data: `date, sp500, gold, bitcoin, oil, fed_rate`. |
+| `data/markets_monthly.csv` | Monthly data: `date, sp500, gold, bitcoin, oil, fed_rate, treasury_10y, inflation, toronto_home`. |
 | `sheets/build_sheet.py` | Builds (S&P 500, gold, Bitcoin and Fed rate only) a Google-Sheets-ready workbook (`markets.xlsx`) with live `GOOGLEFINANCE` / `IMPORTDATA` formulas, a Monthly/Yearly dropdown and a dual-axis chart. Requires `openpyxl`. Upload to Google Drive and open with Google Sheets. |
 
 ## Live updates — the current month is "open"
@@ -34,6 +34,7 @@ An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI
   - **S&P 500 and oil:** updated every hour by [`.github/workflows/update-data.yml`](.github/workflows/update-data.yml), which runs [`scripts/update_data.py`](scripts/update_data.py) using Yahoo Finance quotes. Oil's live value is the WTI front-month futures price.
   - The page reloads the data file every 10 minutes.
 - **When the month ends, it closes** like every earlier month. The next hourly run replaces the live value with the final one from FRED (`SP500`, `CBBTCUSD`, `DCOILWTICO`, `FEDFUNDS`) and the gold dataset: the month-end close for the S&P 500 and Bitcoin, and the monthly average for gold, oil and the Fed rate.
+- **Toronto home prices** come once a month: TRREB publishes each month's report early the next month, and the hourly run adds it as soon as it is out (it reads the "All TRREB Areas" average from the report PDF).
 - Run the updater any time: **Actions** tab → *Update market data* → *Run workflow*.
 
 ## Data sources & notes
@@ -44,6 +45,7 @@ An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI
 | Gold | [datasets/gold-prices](https://github.com/datasets/gold-prices) | Monthly **average** price, USD per troy ounce |
 | Bitcoin | Google Finance `CURRENCY:BTCUSD` | Last daily price of each month (history starts May 2016) |
 | Oil (WTI) | [datasets/oil-prices](https://github.com/datasets/oil-prices) (US EIA) | Monthly **average** WTI crude price, USD per barrel (from Jan 1986) |
+| Toronto home price | [TRREB Market Watch](https://trreb.ca/market-data/market-watch/) | MLS® average selling price of all home types (detached, semi, townhouse, condo) in the Greater Toronto Area, **Canadian dollars**. Monthly from January 1996; checked against TRREB's published yearly averages. Yearly view shows the yearly average. |
 | 10-year Treasury yield | FRED `GS10` | Monthly average yield (%); current month from daily `DGS10` |
 | US inflation | FRED `CPIAUCNS` (BLS CPI-U) | % change in consumer prices vs the same month a year earlier. October 2025 was never published (US government shutdown), so October 2026 has no year-on-year figure. |
 | Fed funds rate | FRED `FEDFUNDS` | Effective federal funds rate, monthly average (%) |

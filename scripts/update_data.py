@@ -11,6 +11,8 @@ Each source is optional: if one fails, its column keeps its previous values.
   Gold      datasets/gold-prices monthly average; current month = spot (gold-api.com)
   10-yr     FRED GS10 (monthly average); current month = average of daily DGS10 so far
   Inflation FRED CPIAUCNS, % change from the same month a year earlier (CPI-U, all items)
+  Toronto   TRREB Market Watch (monthly PDF), average price of all home types sold in the
+            Greater Toronto Area, CAD. Filled once TRREB publishes, early the next month.
 
 The CURRENT month is "open": it shows the latest live price (Yahoo Finance quotes
 for S&P 500, WTI oil futures and Bitcoin; gold-api.com spot for gold). When the
@@ -22,6 +24,9 @@ import csv
 import datetime as dt
 import io
 import json
+import re
+import subprocess
+import tempfile
 import sys
 import time
 import urllib.parse
@@ -32,17 +37,51 @@ CSV_PATH = Path(__file__).resolve().parent.parent / "data" / "markets_monthly.cs
 OHLC_PATH = CSV_PATH.parent / "markets_ohlc.csv"
 START_YEAR = 1984
 OHLC_SYMBOLS = {"sp500": "^GSPC", "gold": "GC=F", "bitcoin": "BTC-USD", "oil": "CL=F"}
-COLS = ["date", "sp500", "gold", "bitcoin", "oil", "fed_rate", "treasury_10y", "inflation"]
+COLS = ["date", "sp500", "gold", "bitcoin", "oil", "fed_rate", "treasury_10y", "inflation", "toronto_home"]
 RATE_COLS = {"fed_rate", "treasury_10y", "inflation"}
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={}&cosd={}"
 GOLD_MONTHLY = "https://raw.githubusercontent.com/datasets/gold-prices/main/data/monthly.csv"
 GOLD_SPOT = "https://api.gold-api.com/price/XAU"
+TRREB_PDF = "https://trreb.ca/wp-content/files/market-stats/market-watch/mw{:02d}{:02d}.pdf"
+TRREB_ROW = re.compile(r"(?:All TR?R?EB Areas|Grand Total|TR?R?EB Total)\s+([\d,]+)\s+\$([\d,]+)\s+\$([\d,]+)", re.I)
 
 
-def get(url):
+def get(url, raw=False):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (markets-vs-fed updater)"})
     with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read().decode("utf-8")
+        data = r.read()
+    return data if raw else data.decode("utf-8")
+
+
+def trreb_average(y, m):
+    """Average price of all homes sold in the GTA in month y-m, from TRREB's Market Watch PDF.
+
+    Takes the first region-wide total row (sales, dollar volume, average price) whose
+    dollar volume / sales matches the average: the month's figure, not year-to-date.
+    Newer reports have a summary table, read first.
+    """
+    pdf = get(TRREB_PDF.format(y % 100, m), raw=True)
+    with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
+        f.write(pdf)
+        f.flush()
+        text = subprocess.run(["pdftotext", "-layout", f.name, "-"], capture_output=True, text=True, check=True).stdout
+    return trreb_parse(text)
+
+
+def trreb_parse(text):
+    # Newer reports: summary table "Average Price ... $total" (all home types, last column).
+    # The first such row is the month; the second is year-to-date. A "-" total means no total.
+    for line in text.splitlines():
+        if line.strip().startswith("Average Price ($)"):
+            g = re.search(r"\$([\d,]{6,})\s*$", line)
+            if len(re.findall(r"\$[\d,]{6,}", line)) >= 8 and g:
+                return int(g.group(1).replace(",", ""))
+            break
+    for g in TRREB_ROW.finditer(text):
+        sales, volume, avg = (int(x.replace(",", "")) for x in g.groups())
+        if 0 < sales < 25000 and abs(volume / sales - avg) <= max(2, avg * 0.001):
+            return avg
+    raise ValueError("no total row found")
 
 
 def series(text):
@@ -228,6 +267,21 @@ def main():
     except Exception as e:
         print(f"gold spot: skipped ({e})", file=sys.stderr)
     updates["gold"] = gold
+
+    # Toronto: check the last few closed months that are still empty.
+    toronto = {}
+    y, m = today.year, today.month
+    for _ in range(3):
+        y, m = (y - (m == 1), (m - 2) % 12 + 1)
+        key = f"{y:04d}-{m:02d}"
+        if rows.get(key, {}).get("toronto_home"):
+            continue
+        try:
+            toronto[key] = trreb_average(y, m)
+            print(f"TRREB {key}: {toronto[key]}")
+        except Exception as e:  # not published yet, or the layout changed
+            print(f"TRREB {key}: skipped ({e})", file=sys.stderr)
+    updates["toronto_home"] = toronto
 
     # Open (current) month: latest live quote wins over the partial-month value.
     cur = today.isoformat()[:7]
