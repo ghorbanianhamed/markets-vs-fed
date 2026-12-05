@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-<title>Markets vs the Fed — S&amp;P 500, Gold, Bitcoin, Oil &amp; Fed Rate</title>
+<title>Markets vs the Fed — S&amp;P 500, Gold, Bitcoin, Oil, Rates &amp; Inflation</title>
 <style>
 :root{--color-fg:#1b1f24;--color-panel:#ffffff;--color-bg:#f5f6f8;--color-border-line:#e1e4e8;--cds-chart-grid:rgba(0,0,0,.08);--cds-chart-axis:#6a737d}
 @media (prefers-color-scheme:dark){:root{--color-fg:#e6edf3;--color-panel:#161b22;--color-bg:#0d1117;--color-border-line:#30363d;--cds-chart-grid:rgba(255,255,255,.08);--cds-chart-axis:#8b949e}}
@@ -62,7 +62,7 @@ window.dash = (function () {
 .mk-h1{font-size:1.5rem;line-height:1.25;margin:0;color:var(--color-fg)}
 .mk-lede{margin:6px 0 0;font-size:1rem;line-height:1.5;color:var(--color-fg)}
 .mk-lede b{font-variant-numeric:tabular-nums}
-.mk-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.mk-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .mk-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;border-top:3px solid var(--mk-c,#888)}
 .mk-card h3{margin:0;font-size:.8rem;font-weight:600;letter-spacing:.02em;opacity:.75}
 .mk-big{font-size:1.6rem;font-weight:600;font-variant-numeric:tabular-nums}
@@ -96,8 +96,8 @@ window.dash = (function () {
 
 <div class="mk-wrap">
   <header id="mk-head">
-    <h1 class="mk-h1">Markets vs the Fed — S&amp;P 500, Gold, Bitcoin, Oil &amp; the Fed funds rate</h1>
-    <p class="mk-lede">$100 put in the S&amp;P 500 in <span data-draw="kv" data-k="sp500" data-f="since">—</span> is now worth $<b data-draw="kv" data-k="sp500" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=sp500">—</b>; in gold, $<b data-draw="kv" data-k="gold" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=gold">—</b>; and in Bitcoin since <span data-draw="kv" data-k="bitcoin" data-f="since">—</span>, $<b data-draw="kv" data-k="bitcoin" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=bitcoin">—</b>. In US oil (WTI), $<b data-draw="kv" data-k="oil" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=oil">—</b>. The Fed funds rate is <b data-draw="kv" data-k="fed_rate" data-f="latest" data-source="kpi" data-field="latest" data-where="series=fed_rate">—</b>%.</p>
+    <h1 class="mk-h1">Markets vs the Fed — S&amp;P 500, Gold, Bitcoin, Oil, Interest Rates &amp; Inflation</h1>
+    <p class="mk-lede">$100 put in the S&amp;P 500 in <span data-draw="kv" data-k="sp500" data-f="since">—</span> is now worth $<b data-draw="kv" data-k="sp500" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=sp500">—</b>; in gold, $<b data-draw="kv" data-k="gold" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=gold">—</b>; and in Bitcoin since <span data-draw="kv" data-k="bitcoin" data-f="since">—</span>, $<b data-draw="kv" data-k="bitcoin" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=bitcoin">—</b>. In US oil (WTI), $<b data-draw="kv" data-k="oil" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=oil">—</b>. The Fed funds rate is <b data-draw="kv" data-k="fed_rate" data-f="latest" data-source="kpi" data-field="latest" data-where="series=fed_rate">—</b>%, the 10-year Treasury yield <b data-draw="kv" data-k="treasury_10y" data-f="latest" data-source="kpi" data-field="latest" data-where="series=treasury_10y">—</b>% and inflation <b data-draw="kv" data-k="inflation" data-f="latest" data-source="kpi" data-field="latest" data-where="series=inflation">—</b>%.</p>
     <p class="mk-live" id="mk-live" hidden><i></i><span id="mk-live-text"></span></p>
   </header>
 
@@ -126,6 +126,16 @@ window.dash = (function () {
       <h3>Fed funds rate</h3>
       <div class="mk-big"><span data-draw="kv" data-k="fed_rate" data-f="latest" data-source="kpi" data-field="latest" data-where="series=fed_rate">—</span>%</div>
       <div class="mk-sub"><span data-draw="kv" data-k="fed_rate" data-f="change_12m" data-source="kpi" data-field="change_12m" data-where="series=fed_rate">—</span> pts vs a year earlier · <span data-draw="kv" data-k="fed_rate" data-f="as_of">—</span></div>
+    </div>
+    <div class="mk-card" id="kpi-t10" data-c="treasury_10y">
+      <h3>10-year Treasury yield</h3>
+      <div class="mk-big"><span data-draw="kv" data-k="treasury_10y" data-f="latest" data-source="kpi" data-field="latest" data-where="series=treasury_10y">—</span>%</div>
+      <div class="mk-sub"><span data-draw="kv" data-k="treasury_10y" data-f="change_12m" data-source="kpi" data-field="change_12m" data-where="series=treasury_10y">—</span> pts vs a year earlier · <span data-draw="kv" data-k="treasury_10y" data-f="as_of">—</span></div>
+    </div>
+    <div class="mk-card" id="kpi-cpi" data-c="inflation">
+      <h3>US inflation (CPI, y/y)</h3>
+      <div class="mk-big"><span data-draw="kv" data-k="inflation" data-f="latest" data-source="kpi" data-field="latest" data-where="series=inflation">—</span>%</div>
+      <div class="mk-sub"><span data-draw="kv" data-k="inflation" data-f="change_12m" data-source="kpi" data-field="change_12m" data-where="series=inflation">—</span> pts vs a year earlier · <span data-draw="kv" data-k="inflation" data-f="as_of">—</span></div>
     </div>
   </section>
 
@@ -157,17 +167,19 @@ window.dash = (function () {
       <label class="mk-tog"><input type="checkbox" data-series="gold" checked><span class="mk-sw" data-sw="gold"></span>Gold</label>
       <label class="mk-tog"><input type="checkbox" data-series="bitcoin" checked><span class="mk-sw" data-sw="bitcoin"></span>Bitcoin</label>
       <label class="mk-tog"><input type="checkbox" data-series="oil" checked><span class="mk-sw" data-sw="oil"></span>Oil (WTI)</label>
-      <label class="mk-tog"><input type="checkbox" data-series="fed_rate" checked><span class="mk-sw mk-dash" data-sw="fed_rate"></span>Fed funds rate (right axis)</label>
+      <label class="mk-tog"><input type="checkbox" data-series="fed_rate" checked><span class="mk-sw mk-dash" data-sw="fed_rate"></span>Fed funds rate %</label>
+      <label class="mk-tog"><input type="checkbox" data-series="treasury_10y" checked><span class="mk-sw mk-dash" data-sw="treasury_10y"></span>10-yr Treasury %</label>
+      <label class="mk-tog"><input type="checkbox" data-series="inflation" checked><span class="mk-sw mk-dash" data-sw="inflation"></span>Inflation %</label>
     </div>
     <div class="mk-chart" id="mk-chart" data-draw="chart" data-source="monthly yearly">—</div>
-    <p class="mk-note">In “Growth of $100” the left axis is logarithmic, so equal distances mean equal % moves. “Price” draws every line on its own scale in the same chart, so each line’s ups and downs are visible even over one year; hover to read the actual prices (the Fed rate uses the right axis). “Growth of $100” starts each asset at 100 at its first value in the chosen years (Bitcoin data begins May 2016, oil January 1986). Yearly view uses each year’s last month for prices and the yearly average for the Fed rate. Gold and oil (WTI crude) are monthly average prices. Candles show each month’s (or year’s) open, high, low and close from Yahoo Finance; gold and oil candles use futures prices (GC=F, CL=F).</p>
+    <p class="mk-note">In “Growth of $100” the left axis is logarithmic, so equal distances mean equal % moves. “Price” draws every line on its own scale in the same chart, so each line’s ups and downs are visible even over one year; hover to read the actual prices (the Fed rate, 10-year Treasury yield and inflation share the right % axis). “Growth of $100” starts each asset at 100 at its first value in the chosen years (Bitcoin data begins May 2016, oil January 1986). Yearly view uses each year’s last month for prices and the yearly average for the Fed rate. Gold and oil (WTI crude) are monthly average prices. Candles show each month’s (or year’s) open, high, low and close from Yahoo Finance; gold and oil candles use futures prices (GC=F, CL=F).</p>
   </section>
 
   <section class="mk-panel" id="mk-years">
     <h2>Year by year</h2>
     <div class="mk-tablewrap">
       <table class="mk-table" data-source="yearly">
-        <thead><tr><th>Year</th><th>S&amp;P 500</th><th>S&amp;P %</th><th>Gold $/oz</th><th>Gold %</th><th>Bitcoin $</th><th>Bitcoin %</th><th>Oil $/bbl</th><th>Oil %</th><th>Fed avg %</th></tr></thead>
+        <thead><tr><th>Year</th><th>S&amp;P 500</th><th>S&amp;P %</th><th>Gold $/oz</th><th>Gold %</th><th>Bitcoin $</th><th>Bitcoin %</th><th>Oil $/bbl</th><th>Oil %</th><th>Fed avg %</th><th>10-yr avg %</th><th>Inflation avg %</th></tr></thead>
         <tbody data-draw="yrows"></tbody>
       </table>
     </div>
@@ -178,30 +190,40 @@ window.dash = (function () {
 <script>
 window.MK = {
   freq: 'M', view: 'growth', from: 1984, to: 2026,
-  on: {sp500: true, gold: true, bitcoin: true, oil: true, fed_rate: true},
+  on: {sp500: true, gold: true, bitcoin: true, oil: true, fed_rate: true, treasury_10y: true, inflation: true},
   series: [
     {k: 'sp500', name: 'S&P 500', color: '#3b7dd8'},
     {k: 'gold', name: 'Gold', color: '#d4a017'},
     {k: 'bitcoin', name: 'Bitcoin', color: '#f7931a'},
     {k: 'oil', name: 'Oil (WTI)', color: '#8b5cf6'},
-    {k: 'fed_rate', name: 'Fed funds rate', color: '#5a9e3a'}
+    {k: 'fed_rate', name: 'Fed funds rate', color: '#5a9e3a', dash: '6 4'},
+    {k: 'treasury_10y', name: '10-yr Treasury yield', color: '#0891b2', dash: '2 3'},
+    {k: 'inflation', name: 'US inflation (CPI y/y)', color: '#e11d48', dash: '9 3 2 3'}
   ]
+};
+MK.RATES = ['fed_rate', 'treasury_10y', 'inflation'];
+MK.isRate = (k) => MK.RATES.includes(k);
+// One % axis for the Fed rate, Treasury yield and inflation (inflation can go below zero).
+MK.rateScale = (rows, keys, range) => {
+  const v = []; for (const r of rows) for (const k of keys) if (r[k] != null) v.push(r[k]);
+  const lo = Math.min(0, d3.min(v) ?? 0), hi = Math.max(1, d3.max(v) ?? 1);
+  return d3.scaleLinear().domain([lo < 0 ? lo * 1.1 : 0, hi * 1.1]).range(range).nice();
 };
 MK.color = (k) => MK.series.find((s) => s.k === k).color;
 
 dash.calc('kpi', {
   title: 'Latest values and changes',
-  description: 'Latest month of each series, change vs 12 months earlier (% for prices, points for the Fed rate), and what $100 at the first month with data is worth now.',
+  description: 'Latest month of each series, change vs 12 months earlier (% for prices, points for rates and inflation), and what $100 at the first month with data is worth now.',
   inputs: ['monthly'],
   fn: (monthly) => {
     const has = (v) => v !== null && v !== undefined && v !== '';
-    return ['sp500', 'gold', 'bitcoin', 'oil', 'fed_rate'].map((k) => {
+    return ['sp500', 'gold', 'bitcoin', 'oil', 'fed_rate', 'treasury_10y', 'inflation'].map((k) => {
       const pts = monthly.filter((r) => has(r[k])).map((r) => ({date: String(r.date), v: +r[k]}));
       if (!pts.length) return {series: k};
       const first = pts[0], last = pts[pts.length - 1];
       const ym = (+last.date.slice(0, 4) - 1) + last.date.slice(4, 7);
       const ago = pts.find((p) => p.date.slice(0, 7) === ym);
-      const isFed = k === 'fed_rate';
+      const isFed = ['fed_rate', 'treasury_10y', 'inflation'].includes(k);
       return {
         series: k,
         latest: isFed || k === 'oil' ? Math.round(last.v * 100) / 100 : Math.round(last.v),
@@ -216,7 +238,7 @@ dash.calc('kpi', {
 
 dash.calc('yearly', {
   title: 'Yearly values and returns',
-  description: 'Year-end S&P 500, gold, Bitcoin and WTI oil (last month with data in each year), average Fed funds rate, and % change from the previous year.',
+  description: 'Year-end S&P 500, gold, Bitcoin and WTI oil (last month with data in each year), average Fed funds rate, 10-year Treasury yield and inflation, and % change from the previous year.',
   inputs: ['monthly'],
   fn: (monthly) => {
     const has = (v) => v !== null && v !== undefined && v !== '';
@@ -230,9 +252,9 @@ dash.calc('yearly', {
     let prev = null;
     for (const [year, rs] of byYear) {
       const lastOf = (k) => { for (let i = rs.length - 1; i >= 0; i--) if (has(rs[i][k])) return +rs[i][k]; return null; };
-      const fed = rs.filter((r) => has(r.fed_rate)).map((r) => +r.fed_rate);
+      const avgOf = (k) => { const v = rs.filter((r) => has(r[k])).map((r) => +r[k]); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100) / 100 : null; };
       const row = {year, sp500: lastOf('sp500'), gold: lastOf('gold'), bitcoin: lastOf('bitcoin'), oil: lastOf('oil'),
-        fed_rate: fed.length ? Math.round(fed.reduce((a, b) => a + b, 0) / fed.length * 100) / 100 : null};
+        fed_rate: avgOf('fed_rate'), treasury_10y: avgOf('treasury_10y'), inflation: avgOf('inflation')};
       for (const k of ['sp500', 'gold', 'bitcoin', 'oil']) {
         row[k + '_ret'] = prev && prev[k] && row[k] ? Math.round((row[k] / prev[k] - 1) * 1000) / 10 : null;
       }
@@ -281,7 +303,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
     const v = row ? row[el.dataset.f] : null;
     el.classList.remove('mk-pos', 'mk-neg');
     if (v === null || v === undefined) { el.textContent = '—'; return; }
-    const f = el.dataset.f, isFed = el.dataset.k === 'fed_rate';
+    const f = el.dataset.f, isFed = MK.isRate(el.dataset.k);
     if (f === 'as_of' || f === 'since') { el.textContent = (f === 'as_of' ? 'as of ' : '') + monthName(parseYM(v)); return; }
     if (f === 'change_12m') {
       el.textContent = fmtSigned(v, isFed ? 2 : 1) + (isFed ? '' : '%');
@@ -312,7 +334,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
         const ret = r[k + '_ret'];
         cell(ret == null ? null : k + '_ret', ret == null ? '—' : fmtSigned(ret, 1) + '%', ret == null ? '' : ret >= 0 ? 'mk-pos' : 'mk-neg');
       }
-      cell(r.fed_rate == null ? null : 'fed_rate', r.fed_rate == null ? '—' : r.fed_rate.toFixed(2));
+      for (const k of ['fed_rate', 'treasury_10y', 'inflation']) cell(r[k] == null ? null : k, r[k] == null ? '—' : r[k].toFixed(2));
       tb.appendChild(tr);
     }
   });
@@ -330,24 +352,24 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
       const d = dash.data('monthly');
       if (d.status !== 'ok') return {status: d.status};
       const first = (s) => { const d = parseD(s); return d && new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); };
-      return {status: 'ok', rows: d.data.map((r) => ({date: first(String(r.date)), sp500: num(r.sp500), gold: num(r.gold), bitcoin: num(r.bitcoin), oil: num(r.oil), fed_rate: num(r.fed_rate)}))};
+      return {status: 'ok', rows: d.data.map((r) => ({date: first(String(r.date)), sp500: num(r.sp500), gold: num(r.gold), bitcoin: num(r.bitcoin), oil: num(r.oil), fed_rate: num(r.fed_rate), treasury_10y: num(r.treasury_10y), inflation: num(r.inflation)}))};
     }
     const d = dash.data('yearly');
     if (d.status !== 'ok' || !Array.isArray(d.data)) return {status: d.status === 'ok' ? 'loading' : d.status};
-    return {status: 'ok', rows: d.data.map((r) => ({date: new Date(Date.UTC(r.year, 11, 31)), year: r.year, sp500: r.sp500, gold: r.gold, bitcoin: r.bitcoin, oil: r.oil, fed_rate: r.fed_rate}))};
+    return {status: 'ok', rows: d.data.map((r) => ({date: new Date(Date.UTC(r.year, 11, 31)), year: r.year, sp500: r.sp500, gold: r.gold, bitcoin: r.bitcoin, oil: r.oil, fed_rate: r.fed_rate, treasury_10y: r.treasury_10y, inflation: r.inflation}))};
   }
 
   // Price view: all series in ONE chart, each line stretched to its own range so every move shows.
   // The Fed rate keeps its real % axis on the right; hover shows real prices.
   function drawOverlay(el, rows, W, lo, hi) {
-    const list = MK.series.filter((s) => MK.on[s.k] && rows.some((r) => r[s.k] != null && (s.k === 'fed_rate' || r[s.k] > 0)));
+    const list = MK.series.filter((s) => MK.on[s.k] && rows.some((r) => r[s.k] != null && (MK.isRate(s.k) || r[s.k] > 0)));
     if (!list.length) { el.textContent = 'Turn on at least one series.'; return; }
     const H = W < 520 ? 300 : 420;
-    const hasFed = list.some((s) => s.k === 'fed_rate');
+    const hasFed = list.some((s) => MK.isRate(s.k));
     const m = {t: 12, r: hasFed ? 44 : 14, b: 28, l: 14};
     const x = d3.scaleUtc().domain(d3.extent(rows, (r) => r.date)).range([m.l, W - m.r]);
-    const ok = (s, v) => v != null && (s.k === 'fed_rate' || v > 0);
-    const priceFmt = (k, v) => (k === 'fed_rate' ? v.toFixed(2) + '%' : '$' + d3.format(k === 'oil' || v < 100 ? ',.2f' : ',.0f')(v));
+    const ok = (s, v) => v != null && (MK.isRate(s.k) || v > 0);
+    const priceFmt = (k, v) => (MK.isRate(k) ? v.toFixed(2) + '%' : '$' + d3.format(k === 'oil' || v < 100 ? ',.2f' : ',.0f')(v));
     const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
       .attr('aria-label', `${MK.freq === 'M' ? 'Monthly' : 'Yearly'} prices, ${lo}–${hi}, each line on its own scale, Fed funds rate on the right axis`);
     for (let i = 0; i <= 4; i++) {
@@ -355,10 +377,11 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
       svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', yy).attr('y2', yy).attr('stroke', 'var(--cds-chart-grid, rgba(128,128,128,.2))');
     }
     const scales = {};
+    const rateScale = MK.rateScale(rows, list.filter((s) => MK.isRate(s.k)).map((s) => s.k), [H - m.b, m.t]);
     for (const s of list) {
       const vals = rows.map((r) => r[s.k]).filter((v) => ok(s, v));
       const [a, b] = d3.extent(vals);
-      if (s.k === 'fed_rate') { scales[s.k] = d3.scaleLinear().domain([0, (b || 1) * 1.1]).range([H - m.b, m.t]).nice(); continue; }
+      if (MK.isRate(s.k)) { scales[s.k] = rateScale; continue; }
       const useLog = b / a > 8;
       const pad = (b - a) * 0.06 || a * 0.05 || 1;
       scales[s.k] = (useLog ? d3.scaleLog().domain([a / 1.08, b * 1.08]) : d3.scaleLinear().domain([a - pad, b + pad])).range([H - m.b, m.t]);
@@ -367,7 +390,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
     xa.selectAll('line,path').attr('stroke', 'var(--cds-chart-axis, currentColor)');
     xa.selectAll('text').attr('fill', 'var(--cds-chart-axis, currentColor)');
     if (hasFed) {
-      const ra = svg.append('g').attr('transform', `translate(${W - m.r},0)`).call(d3.axisRight(scales.fed_rate).ticks(5).tickFormat((d) => d + '%'));
+      const ra = svg.append('g').attr('transform', `translate(${W - m.r},0)`).call(d3.axisRight(rateScale).ticks(5).tickFormat((d) => d + '%'));
       ra.select('.domain').remove();
       ra.selectAll('line').attr('stroke', 'var(--cds-chart-axis, currentColor)');
       ra.selectAll('text').attr('fill', MK.color('fed_rate'));
@@ -375,7 +398,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
     for (const s of list) {
       const y = scales[s.k];
       svg.append('path').datum(rows).attr('fill', 'none').attr('stroke', s.color).attr('stroke-width', 2.2)
-        .attr('stroke-dasharray', s.k === 'fed_rate' ? '6 4' : null).attr('stroke-linejoin', 'round')
+        .attr('stroke-dasharray', s.dash || null).attr('stroke-linejoin', 'round')
         .attr('d', d3.line().defined((r) => ok(s, r[s.k])).x((r) => x(r.date)).y((r) => y(r[s.k])));
     }
     const nowISO = new Date().toISOString();
@@ -440,7 +463,8 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
 
     const W = Math.max(280, el.clientWidth || 600);
     const H = W < 520 ? 300 : 420;
-    const m = {t: 12, r: MK.on.fed_rate ? 44 : 14, b: 28, l: 54};
+    const anyRate = MK.RATES.some((k) => MK.on[k]);
+    const m = {t: 12, r: anyRate ? 44 : 14, b: 28, l: 54};
     el.replaceChildren();
     if (!rows.length) { el.textContent = 'No data in the chosen years.'; return; }
     if (!growth) return drawOverlay(el, rows, W, lo, hi);
@@ -451,12 +475,11 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
     for (const r of rows) for (const k of shownAssets) { const v = val(r, k); if (v != null && v > 0) av.push(v); }
     const ext = av.length ? d3.extent(av) : [1, 10];
     const yL = d3.scaleLog().domain([ext[0] / 1.06, ext[1] * 1.06]).range([H - m.b, m.t]);
-    const fedMax = d3.max(rows, (r) => r.fed_rate) || 1;
-    const yR = d3.scaleLinear().domain([0, fedMax * 1.1]).range([H - m.b, m.t]).nice();
+    const yR = MK.rateScale(rows, MK.RATES.filter((k) => MK.on[k]), [H - m.b, m.t]);
 
     const svg = d3.select(el).append('svg').attr('width', W).attr('height', H)
       .attr('role', 'img')
-      .attr('aria-label', `${MK.freq === 'M' ? 'Monthly' : 'Yearly'} ${growth ? 'growth of $100' : 'prices'} for S&P 500, gold, Bitcoin and WTI oil on a log scale, with the Fed funds rate on the right axis, ${lo}–${hi}`);
+      .attr('aria-label', `${MK.freq === 'M' ? 'Monthly' : 'Yearly'} ${growth ? 'growth of $100' : 'prices'} for S&P 500, gold, Bitcoin and WTI oil on a log scale, with interest rates and inflation on the right axis, ${lo}–${hi}`);
 
     const grid = svg.append('g').attr('transform', `translate(${m.l},0)`)
       .call((g) => { const ax = d3.axisLeft(yL).tickSize(-(W - m.l - m.r)); const [d0, d1] = yL.domain();
@@ -472,22 +495,22 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
     xa.selectAll('line,path').attr('stroke', 'var(--cds-chart-axis, currentColor)');
     xa.selectAll('text').attr('fill', 'var(--cds-chart-axis, currentColor)');
 
-    if (MK.on.fed_rate) {
+    if (anyRate) {
       const ra = svg.append('g').attr('transform', `translate(${W - m.r},0)`)
         .call(d3.axisRight(yR).ticks(5).tickFormat((d) => d + '%'));
       ra.select('.domain').remove();
       ra.selectAll('line').attr('stroke', 'var(--cds-chart-axis, currentColor)');
-      ra.selectAll('text').attr('fill', MK.color('fed_rate'));
+      ra.selectAll('text').attr('fill', 'var(--cds-chart-axis, currentColor)');
     }
 
     for (const s of MK.series) {
       if (!MK.on[s.k]) continue;
-      const isFed = s.k === 'fed_rate';
+      const isFed = MK.isRate(s.k);
       const y = isFed ? yR : yL;
       const line = d3.line().defined((r) => { const v = val(r, s.k); return v != null && (isFed || v > 0); })
         .x((r) => x(r.date)).y((r) => y(val(r, s.k)));
       svg.append('path').datum(rows).attr('fill', 'none').attr('stroke', s.color)
-        .attr('stroke-width', isFed ? 2 : 2.2).attr('stroke-dasharray', isFed ? '6 4' : null)
+        .attr('stroke-width', isFed ? 2 : 2.2).attr('stroke-dasharray', s.dash || null)
         .attr('stroke-linejoin', 'round').attr('d', line);
     }
 
@@ -498,8 +521,8 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
     if (isOpen(lastRow)) {
       for (const s of MK.series) {
         const v = val(lastRow, s.k);
-        if (!MK.on[s.k] || v == null || (s.k !== 'fed_rate' && v <= 0)) continue;
-        const cy = (s.k === 'fed_rate' ? yR : yL)(v);
+        if (!MK.on[s.k] || v == null || (!MK.isRate(s.k) && v <= 0)) continue;
+        const cy = (MK.isRate(s.k) ? yR : yL)(v);
         svg.append('circle').attr('class', 'mk-pulse').attr('cx', x(lastRow.date)).attr('cy', cy).attr('r', 4).attr('fill', s.color);
         svg.append('circle').attr('cx', x(lastRow.date)).attr('cy', cy).attr('r', 4).attr('fill', s.color).attr('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
       }
@@ -521,9 +544,9 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
       if (!r) return;
       const cx = x(r.date);
       rule.attr('x1', cx).attr('x2', cx).attr('display', null);
-      dots.attr('display', null).selectAll('circle').data(MK.series.filter((s) => MK.on[s.k] && val(r, s.k) != null && (s.k === 'fed_rate' || val(r, s.k) > 0)), (s) => s.k)
+      dots.attr('display', null).selectAll('circle').data(MK.series.filter((s) => MK.on[s.k] && val(r, s.k) != null && (MK.isRate(s.k) || val(r, s.k) > 0)), (s) => s.k)
         .join('circle').attr('r', 4).attr('fill', (s) => s.color).attr('stroke', 'var(--color-panel)').attr('stroke-width', 1.5)
-        .attr('cx', cx).attr('cy', (s) => (s.k === 'fed_rate' ? yR : yL)(val(r, s.k)));
+        .attr('cx', cx).attr('cy', (s) => (MK.isRate(s.k) ? yR : yL)(val(r, s.k)));
       tip.replaceChildren();
       const h = document.createElement('div');
       h.style.fontWeight = '600'; h.style.marginBottom = '4px';
@@ -537,7 +560,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
         const b = document.createElement('span');
         const raw = r[s.k];
         if (raw == null) b.textContent = 'no data';
-        else if (s.k === 'fed_rate') b.textContent = raw.toFixed(2) + '%';
+        else if (MK.isRate(s.k)) b.textContent = raw.toFixed(2) + '%';
         else if (growth) b.textContent = '$100 → $' + d3.format(',.0f')(val(r, s.k)) + '  (price $' + d3.format(s.k === 'oil' ? ',.2f' : ',.0f')(raw) + ')';
         else b.textContent = '$' + d3.format(s.k === 'oil' ? ',.2f' : ',.0f')(raw);
         row.append(a, b); tip.appendChild(row);
@@ -565,7 +588,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
     const on = MK.view === 'candles';
     document.querySelectorAll('select[data-candle]').forEach((s) => { s.hidden = !on; });
     document.querySelectorAll('input[data-series]').forEach((c) => {
-      if (c.dataset.series !== 'fed_rate' && c.closest('label')) c.closest('label').hidden = on;
+      if (!MK.isRate(c.dataset.series) && c.closest('label')) c.closest('label').hidden = on;
     });
   };
   document.querySelectorAll('select[data-candle]').forEach((s) => s.addEventListener('change', () => { MK.candle = s.value; dash.draw('chart'); }));
@@ -681,7 +704,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
 })();
 </script>
 
-<p class="mk-foot">Data: S&amp;P 500 &amp; Bitcoin via Google Finance, gold via datasets/gold-prices, WTI oil via datasets/oil-prices (EIA), Fed funds rate via FRED (FEDFUNDS). The current month is open and live (Bitcoin &amp; gold every minute, S&amp;P 500 &amp; oil hourly) and closes to its final value when the month ends — see <a href="data/markets_monthly.csv">data/markets_monthly.csv</a>.</p>
+<p class="mk-foot">Data: S&amp;P 500 &amp; Bitcoin via Google Finance, gold via datasets/gold-prices, WTI oil via datasets/oil-prices (EIA), Fed funds rate, 10-year Treasury yield and CPI inflation via FRED (FEDFUNDS, GS10, CPIAUCNS). The current month is open and live (Bitcoin &amp; gold every minute, S&amp;P 500 &amp; oil hourly) and closes to its final value when the month ends — see <a href="data/markets_monthly.csv">data/markets_monthly.csv</a>.</p>
 </div>
 <script>
 /* Live prices: Bitcoin and gold are fetched in the browser every minute and
@@ -703,7 +726,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
     let row = rows.find((r) => String(r.date).slice(0, 7) === ym);
     if (!row) {
       const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
-      row = {date: end, sp500: '', gold: '', bitcoin: '', oil: '', fed_rate: ''};
+      row = {date: end, sp500: '', gold: '', bitcoin: '', oil: '', fed_rate: '', treasury_10y: '', inflation: ''};
       rows.push(row);
     }
     const parts = [];

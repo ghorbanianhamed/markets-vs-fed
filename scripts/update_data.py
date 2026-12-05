@@ -9,6 +9,8 @@ Each source is optional: if one fails, its column keeps its previous values.
   Oil (WTI) FRED DCOILWTICO   monthly average of daily prices, $/barrel
   Fed rate  FRED FEDFUNDS     monthly; current month = average of daily DFF so far
   Gold      datasets/gold-prices monthly average; current month = spot (gold-api.com)
+  10-yr     FRED GS10 (monthly average); current month = average of daily DGS10 so far
+  Inflation FRED CPIAUCNS, % change from the same month a year earlier (CPI-U, all items)
 
 The CURRENT month is "open": it shows the latest live price (Yahoo Finance quotes
 for S&P 500, WTI oil futures and Bitcoin; gold-api.com spot for gold). When the
@@ -30,7 +32,8 @@ CSV_PATH = Path(__file__).resolve().parent.parent / "data" / "markets_monthly.cs
 OHLC_PATH = CSV_PATH.parent / "markets_ohlc.csv"
 START_YEAR = 1984
 OHLC_SYMBOLS = {"sp500": "^GSPC", "gold": "GC=F", "bitcoin": "BTC-USD", "oil": "CL=F"}
-COLS = ["date", "sp500", "gold", "bitcoin", "oil", "fed_rate"]
+COLS = ["date", "sp500", "gold", "bitcoin", "oil", "fed_rate", "treasury_10y", "inflation"]
+RATE_COLS = {"fed_rate", "treasury_10y", "inflation"}
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={}&cosd={}"
 GOLD_MONTHLY = "https://raw.githubusercontent.com/datasets/gold-prices/main/data/monthly.csv"
 GOLD_SPOT = "https://api.gold-api.com/price/XAU"
@@ -69,14 +72,15 @@ def yahoo_monthly(symbol):
     url = ("https://query1.finance.yahoo.com/v8/finance/chart/" + urllib.parse.quote(symbol)
            + f"?period1={int(dt.datetime(START_YEAR, 1, 1, tzinfo=dt.timezone.utc).timestamp())}&period2={int(time.time())}&interval=1mo")
     res = json.loads(get(url))["chart"]["result"][0]
-    offset = res.get("meta", {}).get("gmtoffset", 0) or 0
     q = res["indicators"]["quote"][0]
     bars = {}
     for i, ts in enumerate(res.get("timestamp") or []):
         o, h, l, c = (q[k][i] for k in ("open", "high", "low", "close"))
         if None in (o, h, l, c):
             continue
-        month = dt.datetime.fromtimestamp(ts + offset, dt.timezone.utc).strftime("%Y-%m")
+        # Bars are stamped at local midnight on the 1st (04:00/05:00 UTC in New York, 00:00 for crypto).
+        # Adding 12 hours lands safely inside the right day whatever the daylight-saving offset was.
+        month = dt.datetime.fromtimestamp(ts + 12 * 3600, dt.timezone.utc).strftime("%Y-%m")
         bars[month] = (o, h, l, c)  # a later bar for the same month wins
     return bars
 
@@ -129,13 +133,28 @@ def backfill(rows):
         attempt("fed_rate", lambda: by_month(series(get(FRED.format("FEDFUNDS", since))), "mean"))
     if needs("oil"):
         attempt("oil", lambda: by_month(series(get(FRED.format("WTISPLC", since))), "mean"))
+    if needs("treasury_10y"):
+        attempt("treasury_10y", lambda: by_month(series(get(FRED.format("GS10", since))), "mean"))
+    if needs("inflation"):
+        attempt("inflation", lambda: cpi_yoy(series(get(FRED.format("CPIAUCNS", f"{START_YEAR - 1}-01-01")))))
     if needs("gold"):
         attempt("gold", lambda: by_month(series(get(GOLD_MONTHLY)), "mean"))
     cur = dt.date.today().isoformat()[:7]
     for col, values in sources.items():
         for month, v in values.items():
             if month in rows and month < cur and rows[month].get(col, "") == "":
-                rows[month][col] = f"{v:.2f}" if col == "fed_rate" else f"{v:.4f}".rstrip("0").rstrip(".")
+                rows[month][col] = f"{v:.2f}" if col in RATE_COLS else f"{v:.4f}".rstrip("0").rstrip(".")
+
+
+def cpi_yoy(points):
+    """{YYYY-MM: % change vs the same month a year earlier} from a monthly CPI index."""
+    idx = by_month(points, "mean")
+    out = {}
+    for m, v in idx.items():
+        prev = f"{int(m[:4]) - 1:04d}{m[4:]}"
+        if prev in idx and idx[prev]:
+            out[m] = (v / idx[prev] - 1) * 100
+    return out
 
 
 def by_month(points, how):
@@ -182,6 +201,16 @@ def main():
     fed = fred("DFF", "mean")
     fed.update(fred("FEDFUNDS", "mean"))  # official monthly figure wins where published
     updates["fed_rate"] = fed
+    t10 = fred("DGS10", "mean")
+    t10.update(fred("GS10", "mean"))
+    updates["treasury_10y"] = t10
+    try:
+        cpi_start = dt.date(start.year - 1, start.month, 1).isoformat()
+        updates["inflation"] = {m: v for m, v in cpi_yoy(series(get(FRED.format("CPIAUCNS", cpi_start)))).items() if m >= start.isoformat()[:7]}
+        print(f"CPIAUCNS: {len(updates['inflation'])} months")
+    except Exception as e:
+        print(f"CPIAUCNS: skipped ({e})", file=sys.stderr)
+        updates["inflation"] = {}
 
     gold = {}
     try:
@@ -216,7 +245,7 @@ def main():
     for col, values in updates.items():
         for month, v in values.items():
             if month in rows:
-                rows[month][col] = f"{v:.4f}".rstrip("0").rstrip(".") if col != "fed_rate" else f"{v:.2f}"
+                rows[month][col] = f"{v:.4f}".rstrip("0").rstrip(".") if col not in RATE_COLS else f"{v:.2f}"
 
     with open(CSV_PATH, "w", newline="") as f:
         w = csv.DictWriter(f, COLS, lineterminator="\n")

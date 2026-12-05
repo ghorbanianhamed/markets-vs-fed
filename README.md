@@ -1,15 +1,15 @@
-# Markets vs the Fed — S&P 500, Gold, Bitcoin, Oil & the Fed funds rate (1984–today)
+# Markets vs the Fed — S&P 500, Gold, Bitcoin, Oil, Interest Rates & Inflation (1984–today)
 
 ![Financial analysis & reporting](https://img.shields.io/badge/Financial-analysis%20%26%20reporting-0f766e?style=flat) ![Data visualization interactive charts](https://img.shields.io/badge/Data%20visualization-interactive%20charts-b45309?style=flat) ![Macroeconomics interest rates vs markets](https://img.shields.io/badge/Macroeconomics-interest%20rates%20vs%20markets-7c3aed?style=flat) ![Time series monthly & yearly](https://img.shields.io/badge/Time%20series-monthly%20%26%20yearly-2563eb?style=flat) ![Technical analysis candlestick charts](https://img.shields.io/badge/Technical%20analysis-candlestick%20charts-15803d?style=flat) ![Asset comparison growth of $100](https://img.shields.io/badge/Asset%20comparison-growth%20of%20%24100-c2410c?style=flat) ![ETL automated data pipeline](https://img.shields.io/badge/ETL-automated%20data%20pipeline-374151?style=flat)
 
-An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI) and the US Federal funds rate since January 1984.
+An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI), the US Federal funds rate, the 10-year Treasury yield and US inflation since January 1984.
 
 <h3><a href="https://ghorbanianhamed.github.io/markets-vs-fed/"><img src="apple-touch-icon.png" width="32" height="32" align="absmiddle" alt="Markets vs the Fed icon"></a>&nbsp; Live dashboard: <a href="https://ghorbanianhamed.github.io/markets-vs-fed/">ghorbanianhamed.github.io/markets-vs-fed</a></h3>
 
 ## What it shows
 
 - **Headline & KPI cards** — latest value of each series, change vs a year earlier, and what $100 invested at the start is worth today.
-- **One combined chart** — all five series together:
+- **One combined chart** — all seven series together:
   - Monthly ↔ Yearly
   - Growth of $100 ↔ Price
   - From / To year range
@@ -44,6 +44,8 @@ An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI
 | Gold | [datasets/gold-prices](https://github.com/datasets/gold-prices) | Monthly **average** price, USD per troy ounce |
 | Bitcoin | Google Finance `CURRENCY:BTCUSD` | Last daily price of each month (history starts May 2016) |
 | Oil (WTI) | [datasets/oil-prices](https://github.com/datasets/oil-prices) (US EIA) | Monthly **average** WTI crude price, USD per barrel (from Jan 1986) |
+| 10-year Treasury yield | FRED `GS10` | Monthly average yield (%); current month from daily `DGS10` |
+| US inflation | FRED `CPIAUCNS` (BLS CPI-U) | % change in consumer prices vs the same month a year earlier. October 2025 was never published (US government shutdown), so October 2026 has no year-on-year figure. |
 | Fed funds rate | FRED `FEDFUNDS` | Effective federal funds rate, monthly average (%) |
 
 - The current month's values are month-to-date (gold: live spot price until the monthly average is published).
