@@ -1,8 +1,8 @@
-# Markets vs the Fed — S&P 500, Gold, Bitcoin, Oil, Toronto Homes, Interest Rates & Inflation (1984–today)
+# Markets vs the Fed — S&P 500, Gold, Bitcoin, Oil, Toronto Homes, Interest Rates, Inflation, GDP & Jobs (1984–today)
 
 ![Financial analysis & reporting](https://img.shields.io/badge/Financial-analysis%20%26%20reporting-0f766e?style=flat) ![Data visualization interactive charts](https://img.shields.io/badge/Data%20visualization-interactive%20charts-b45309?style=flat) ![Macroeconomics interest rates vs markets](https://img.shields.io/badge/Macroeconomics-interest%20rates%20vs%20markets-7c3aed?style=flat) ![Time series monthly & yearly](https://img.shields.io/badge/Time%20series-monthly%20%26%20yearly-2563eb?style=flat) ![Technical analysis candlestick charts](https://img.shields.io/badge/Technical%20analysis-candlestick%20charts-15803d?style=flat) ![Asset comparison growth of $100](https://img.shields.io/badge/Asset%20comparison-growth%20of%20%24100-c2410c?style=flat) ![ETL automated data pipeline](https://img.shields.io/badge/ETL-automated%20data%20pipeline-374151?style=flat)
 
-An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI), the average home price in Toronto, the US Federal funds rate, the 10-year Treasury yield and US inflation since January 1984.
+An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI), the average home price in Toronto, the US Federal funds rate, the 10-year Treasury yield, US inflation, US GDP growth and the US unemployment rate since January 1984.
 
 <h3><a href="https://ghorbanianhamed.github.io/markets-vs-fed/"><img src="apple-touch-icon.png" width="32" height="32" align="absmiddle" alt="Markets vs the Fed icon"></a>&nbsp; Live dashboard: <a href="https://ghorbanianhamed.github.io/markets-vs-fed/">ghorbanianhamed.github.io/markets-vs-fed</a></h3>
 
@@ -24,7 +24,7 @@ An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI
 | Path | What it is |
 |---|---|
 | `index.html` | The dashboard (plain HTML + [d3](https://d3js.org) v7, no build step). |
-| `data/markets_monthly.csv` | Monthly data: `date, sp500, gold, bitcoin, oil, fed_rate, treasury_10y, inflation, toronto_home`. |
+| `data/markets_monthly.csv` | Monthly data: `date, sp500, gold, bitcoin, oil, fed_rate, treasury_10y, inflation, toronto_home, gdp_growth, unemployment`. |
 | `sheets/build_sheet.py` | Builds (S&P 500, gold, Bitcoin and Fed rate only) a Google-Sheets-ready workbook (`markets.xlsx`) with live `GOOGLEFINANCE` / `IMPORTDATA` formulas, a Monthly/Yearly dropdown and a dual-axis chart. Requires `openpyxl`. Upload to Google Drive and open with Google Sheets. |
 
 ## Live updates — the current month is "open"
@@ -48,6 +48,8 @@ An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI
 | Toronto home price | [TRREB Market Watch](https://trreb.ca/market-data/market-watch/) | MLS® average selling price of all home types (detached, semi, townhouse, condo) in the Greater Toronto Area, **Canadian dollars**. Monthly from January 1996; checked against TRREB's published yearly averages. Yearly view shows the yearly average. |
 | 10-year Treasury yield | FRED `GS10` | Monthly average yield (%); current month from daily `DGS10` |
 | US inflation | FRED `CPIAUCNS` (BLS CPI-U) | % change in consumer prices vs the same month a year earlier. October 2025 was never published (US government shutdown), so October 2026 has no year-on-year figure. |
+| US GDP growth | FRED `GDPC1` (BEA real GDP) | % change in inflation-adjusted GDP vs the same quarter a year earlier. Quarterly: each quarter's value is shown on its three months, and a quarter appears about a month after it ends. |
+| US unemployment | FRED `UNRATE` (BLS) | Unemployment rate (%), monthly. October 2025 was never published (US government shutdown). |
 | Fed funds rate | FRED `FEDFUNDS` | Effective federal funds rate, monthly average (%) |
 
 - The current month's values are month-to-date (gold: live spot price until the monthly average is published).

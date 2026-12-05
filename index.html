@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-<title>Markets vs the Fed — S&amp;P 500, Gold, Bitcoin, Oil, Toronto Homes, Rates &amp; Inflation</title>
+<title>Markets vs the Fed — S&amp;P 500, Gold, Bitcoin, Oil, Toronto Homes, Rates, Inflation, GDP &amp; Jobs</title>
 <style>
 :root{--color-fg:#1b1f24;--color-panel:#ffffff;--color-bg:#f5f6f8;--color-border-line:#e1e4e8;--cds-chart-grid:rgba(0,0,0,.08);--cds-chart-axis:#6a737d}
 @media (prefers-color-scheme:dark){:root{--color-fg:#e6edf3;--color-panel:#161b22;--color-bg:#0d1117;--color-border-line:#30363d;--cds-chart-grid:rgba(255,255,255,.08);--cds-chart-axis:#8b949e}}
@@ -96,8 +96,8 @@ window.dash = (function () {
 
 <div class="mk-wrap">
   <header id="mk-head">
-    <h1 class="mk-h1">Markets vs the Fed — S&amp;P 500, Gold, Bitcoin, Oil, Toronto Homes, Interest Rates &amp; Inflation</h1>
-    <p class="mk-lede">$100 put in the S&amp;P 500 in <span data-draw="kv" data-k="sp500" data-f="since">—</span> is now worth $<b data-draw="kv" data-k="sp500" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=sp500">—</b>; in gold, $<b data-draw="kv" data-k="gold" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=gold">—</b>; and in Bitcoin since <span data-draw="kv" data-k="bitcoin" data-f="since">—</span>, $<b data-draw="kv" data-k="bitcoin" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=bitcoin">—</b>. In US oil (WTI), $<b data-draw="kv" data-k="oil" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=oil">—</b>. The Fed funds rate is <b data-draw="kv" data-k="fed_rate" data-f="latest" data-source="kpi" data-field="latest" data-where="series=fed_rate">—</b>%, the 10-year Treasury yield <b data-draw="kv" data-k="treasury_10y" data-f="latest" data-source="kpi" data-field="latest" data-where="series=treasury_10y">—</b>% and inflation <b data-draw="kv" data-k="inflation" data-f="latest" data-source="kpi" data-field="latest" data-where="series=inflation">—</b>%.</p>
+    <h1 class="mk-h1">Markets vs the Fed — S&amp;P 500, Gold, Bitcoin, Oil, Toronto Homes, Interest Rates, Inflation, GDP &amp; Jobs</h1>
+    <p class="mk-lede">$100 put in the S&amp;P 500 in <span data-draw="kv" data-k="sp500" data-f="since">—</span> is now worth $<b data-draw="kv" data-k="sp500" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=sp500">—</b>; in gold, $<b data-draw="kv" data-k="gold" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=gold">—</b>; and in Bitcoin since <span data-draw="kv" data-k="bitcoin" data-f="since">—</span>, $<b data-draw="kv" data-k="bitcoin" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=bitcoin">—</b>. In US oil (WTI), $<b data-draw="kv" data-k="oil" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=oil">—</b>. The Fed funds rate is <b data-draw="kv" data-k="fed_rate" data-f="latest" data-source="kpi" data-field="latest" data-where="series=fed_rate">—</b>%, the 10-year Treasury yield <b data-draw="kv" data-k="treasury_10y" data-f="latest" data-source="kpi" data-field="latest" data-where="series=treasury_10y">—</b>% and inflation <b data-draw="kv" data-k="inflation" data-f="latest" data-source="kpi" data-field="latest" data-where="series=inflation">—</b>%. The US economy grew <b data-draw="kv" data-k="gdp_growth" data-f="latest" data-source="kpi" data-field="latest" data-where="series=gdp_growth">—</b>% over the past year and unemployment is <b data-draw="kv" data-k="unemployment" data-f="latest" data-source="kpi" data-field="latest" data-where="series=unemployment">—</b>%.</p>
     <p class="mk-live" id="mk-live" hidden><i></i><span id="mk-live-text"></span></p>
   </header>
 
@@ -142,6 +142,16 @@ window.dash = (function () {
       <div class="mk-big"><span data-draw="kv" data-k="inflation" data-f="latest" data-source="kpi" data-field="latest" data-where="series=inflation">—</span>%</div>
       <div class="mk-sub"><span data-draw="kv" data-k="inflation" data-f="change_12m" data-source="kpi" data-field="change_12m" data-where="series=inflation">—</span> pts vs a year earlier · <span data-draw="kv" data-k="inflation" data-f="as_of">—</span></div>
     </div>
+    <div class="mk-card" id="kpi-gdp" data-c="gdp_growth">
+      <h3>US GDP growth (real, y/y)</h3>
+      <div class="mk-big"><span data-draw="kv" data-k="gdp_growth" data-f="latest" data-source="kpi" data-field="latest" data-where="series=gdp_growth">—</span>%</div>
+      <div class="mk-sub"><span data-draw="kv" data-k="gdp_growth" data-f="change_12m" data-source="kpi" data-field="change_12m" data-where="series=gdp_growth">—</span> pts vs a year earlier · <span data-draw="kv" data-k="gdp_growth" data-f="as_of">—</span></div>
+    </div>
+    <div class="mk-card" id="kpi-unemp" data-c="unemployment">
+      <h3>US unemployment rate</h3>
+      <div class="mk-big"><span data-draw="kv" data-k="unemployment" data-f="latest" data-source="kpi" data-field="latest" data-where="series=unemployment">—</span>%</div>
+      <div class="mk-sub"><span data-draw="kv" data-k="unemployment" data-f="change_12m" data-source="kpi" data-field="change_12m" data-where="series=unemployment">—</span> pts vs a year earlier · <span data-draw="kv" data-k="unemployment" data-f="as_of">—</span></div>
+    </div>
   </section>
 
   <section class="mk-panel" id="mk-main">
@@ -176,16 +186,18 @@ window.dash = (function () {
       <label class="mk-tog"><input type="checkbox" data-series="fed_rate" checked><span class="mk-sw mk-dash" data-sw="fed_rate"></span>Fed funds rate %</label>
       <label class="mk-tog"><input type="checkbox" data-series="treasury_10y" checked><span class="mk-sw mk-dash" data-sw="treasury_10y"></span>10-yr Treasury %</label>
       <label class="mk-tog"><input type="checkbox" data-series="inflation" checked><span class="mk-sw mk-dash" data-sw="inflation"></span>Inflation %</label>
+      <label class="mk-tog"><input type="checkbox" data-series="gdp_growth" checked><span class="mk-sw mk-dash" data-sw="gdp_growth"></span>GDP growth %</label>
+      <label class="mk-tog"><input type="checkbox" data-series="unemployment" checked><span class="mk-sw mk-dash" data-sw="unemployment"></span>Unemployment %</label>
     </div>
     <div class="mk-chart" id="mk-chart" data-draw="chart" data-source="monthly yearly">—</div>
-    <p class="mk-note">In “Growth of $100” the left axis is logarithmic, so equal distances mean equal % moves. “Price” draws every line on its own scale in the same chart, so each line’s ups and downs are visible even over one year; hover to read the actual prices (the Fed rate, 10-year Treasury yield and inflation share the right % axis). “Growth of $100” starts each asset at 100 at its first value in the chosen years (Bitcoin data begins May 2016, oil January 1986, Toronto homes January 1996). Yearly view uses each year’s last month for prices, and the yearly average for the Fed rate and Toronto home prices (as TRREB reports them). Toronto prices are in Canadian dollars. Gold and oil (WTI crude) are monthly average prices. Candles show each month’s (or year’s) open, high, low and close from Yahoo Finance; gold and oil candles use futures prices (GC=F, CL=F).</p>
+    <p class="mk-note">In “Growth of $100” the left axis is logarithmic, so equal distances mean equal % moves. “Price” draws every line on its own scale in the same chart, so each line’s ups and downs are visible even over one year; hover to read the actual prices (the Fed rate, 10-year Treasury yield, inflation, GDP growth and unemployment share the right % axis). “Growth of $100” starts each asset at 100 at its first value in the chosen years (Bitcoin data begins May 2016, oil January 1986, Toronto homes January 1996). Yearly view uses each year’s last month for prices, and the yearly average for the Fed rate and Toronto home prices (as TRREB reports them). Toronto prices are in Canadian dollars. Gold and oil (WTI crude) are monthly average prices. Candles show each month’s (or year’s) open, high, low and close from Yahoo Finance; gold and oil candles use futures prices (GC=F, CL=F).</p>
   </section>
 
   <section class="mk-panel" id="mk-years">
     <h2>Year by year</h2>
     <div class="mk-tablewrap">
       <table class="mk-table" data-source="yearly">
-        <thead><tr><th>Year</th><th>S&amp;P 500</th><th>S&amp;P %</th><th>Gold $/oz</th><th>Gold %</th><th>Bitcoin $</th><th>Bitcoin %</th><th>Oil $/bbl</th><th>Oil %</th><th>Toronto home avg C$</th><th>Toronto %</th><th>Fed avg %</th><th>10-yr avg %</th><th>Inflation avg %</th></tr></thead>
+        <thead><tr><th>Year</th><th>S&amp;P 500</th><th>S&amp;P %</th><th>Gold $/oz</th><th>Gold %</th><th>Bitcoin $</th><th>Bitcoin %</th><th>Oil $/bbl</th><th>Oil %</th><th>Toronto home avg C$</th><th>Toronto %</th><th>Fed avg %</th><th>10-yr avg %</th><th>Inflation avg %</th><th>GDP growth avg %</th><th>Unemployment avg %</th></tr></thead>
         <tbody data-draw="yrows"></tbody>
       </table>
     </div>
@@ -196,7 +208,7 @@ window.dash = (function () {
 <script>
 window.MK = {
   freq: 'M', view: 'growth', from: 1984, to: 2026,
-  on: {sp500: true, gold: true, bitcoin: true, oil: true, toronto_home: true, fed_rate: true, treasury_10y: true, inflation: true},
+  on: {sp500: true, gold: true, bitcoin: true, oil: true, toronto_home: true, fed_rate: true, treasury_10y: true, inflation: true, gdp_growth: true, unemployment: true},
   series: [
     {k: 'sp500', name: 'S&P 500', color: '#3b7dd8'},
     {k: 'gold', name: 'Gold', color: '#d4a017'},
@@ -205,10 +217,12 @@ window.MK = {
     {k: 'toronto_home', name: 'Toronto home (avg)', color: '#db2777', cur: 'C$'},
     {k: 'fed_rate', name: 'Fed funds rate', color: '#5a9e3a', dash: '6 4'},
     {k: 'treasury_10y', name: '10-yr Treasury yield', color: '#0891b2', dash: '2 3'},
-    {k: 'inflation', name: 'US inflation (CPI y/y)', color: '#e11d48', dash: '9 3 2 3'}
+    {k: 'inflation', name: 'US inflation (CPI y/y)', color: '#e11d48', dash: '9 3 2 3'},
+    {k: 'gdp_growth', name: 'US GDP growth (real y/y)', color: '#92400e', dash: '8 2'},
+    {k: 'unemployment', name: 'US unemployment rate', color: '#475569', dash: '4 2 1 2'}
   ]
 };
-MK.RATES = ['fed_rate', 'treasury_10y', 'inflation'];
+MK.RATES = ['fed_rate', 'treasury_10y', 'inflation', 'gdp_growth', 'unemployment'];
 MK.isRate = (k) => MK.RATES.includes(k);
 // One % axis for the Fed rate, Treasury yield and inflation (inflation can go below zero).
 MK.rateScale = (rows, keys, range) => {
@@ -225,13 +239,13 @@ dash.calc('kpi', {
   inputs: ['monthly'],
   fn: (monthly) => {
     const has = (v) => v !== null && v !== undefined && v !== '';
-    return ['sp500', 'gold', 'bitcoin', 'oil', 'toronto_home', 'fed_rate', 'treasury_10y', 'inflation'].map((k) => {
+    return ['sp500', 'gold', 'bitcoin', 'oil', 'toronto_home', 'fed_rate', 'treasury_10y', 'inflation', 'gdp_growth', 'unemployment'].map((k) => {
       const pts = monthly.filter((r) => has(r[k])).map((r) => ({date: String(r.date), v: +r[k]}));
       if (!pts.length) return {series: k};
       const first = pts[0], last = pts[pts.length - 1];
       const ym = (+last.date.slice(0, 4) - 1) + last.date.slice(4, 7);
       const ago = pts.find((p) => p.date.slice(0, 7) === ym);
-      const isFed = ['fed_rate', 'treasury_10y', 'inflation'].includes(k);
+      const isFed = MK.isRate(k);
       return {
         series: k,
         latest: isFed || k === 'oil' ? Math.round(last.v * 100) / 100 : Math.round(last.v),
@@ -262,7 +276,7 @@ dash.calc('yearly', {
       const lastOf = (k) => { for (let i = rs.length - 1; i >= 0; i--) if (has(rs[i][k])) return +rs[i][k]; return null; };
       const avgOf = (k) => { const v = rs.filter((r) => has(r[k])).map((r) => +r[k]); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100) / 100 : null; };
       const row = {year, sp500: lastOf('sp500'), gold: lastOf('gold'), bitcoin: lastOf('bitcoin'), oil: lastOf('oil'), toronto_home: avgOf('toronto_home'),
-        fed_rate: avgOf('fed_rate'), treasury_10y: avgOf('treasury_10y'), inflation: avgOf('inflation')};
+        fed_rate: avgOf('fed_rate'), treasury_10y: avgOf('treasury_10y'), inflation: avgOf('inflation'), gdp_growth: avgOf('gdp_growth'), unemployment: avgOf('unemployment')};
       for (const k of ['sp500', 'gold', 'bitcoin', 'oil', 'toronto_home']) {
         row[k + '_ret'] = prev && prev[k] && row[k] ? Math.round((row[k] / prev[k] - 1) * 1000) / 10 : null;
       }
@@ -312,6 +326,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
     el.classList.remove('mk-pos', 'mk-neg');
     if (v === null || v === undefined) { el.textContent = '—'; return; }
     const f = el.dataset.f, isFed = MK.isRate(el.dataset.k);
+    if (f === 'as_of' && el.dataset.k === 'gdp_growth') { const d = parseYM(v); el.textContent = 'as of Q' + (Math.floor(d.getUTCMonth() / 3) + 1) + ' ' + d.getUTCFullYear(); return; }
     if (f === 'as_of' || f === 'since') { el.textContent = (f === 'as_of' ? 'as of ' : '') + monthName(parseYM(v)); return; }
     if (f === 'change_12m') {
       el.textContent = fmtSigned(v, isFed ? 2 : 1) + (isFed ? '' : '%');
@@ -342,7 +357,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
         const ret = r[k + '_ret'];
         cell(ret == null ? null : k + '_ret', ret == null ? '—' : fmtSigned(ret, 1) + '%', ret == null ? '' : ret >= 0 ? 'mk-pos' : 'mk-neg');
       }
-      for (const k of ['fed_rate', 'treasury_10y', 'inflation']) cell(r[k] == null ? null : k, r[k] == null ? '—' : r[k].toFixed(2));
+      for (const k of MK.RATES) cell(r[k] == null ? null : k, r[k] == null ? '—' : r[k].toFixed(2));
       tb.appendChild(tr);
     }
   });
@@ -360,11 +375,11 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
       const d = dash.data('monthly');
       if (d.status !== 'ok') return {status: d.status};
       const first = (s) => { const d = parseD(s); return d && new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); };
-      return {status: 'ok', rows: d.data.map((r) => ({date: first(String(r.date)), sp500: num(r.sp500), gold: num(r.gold), bitcoin: num(r.bitcoin), oil: num(r.oil), toronto_home: num(r.toronto_home), fed_rate: num(r.fed_rate), treasury_10y: num(r.treasury_10y), inflation: num(r.inflation)}))};
+      return {status: 'ok', rows: d.data.map((r) => ({date: first(String(r.date)), sp500: num(r.sp500), gold: num(r.gold), bitcoin: num(r.bitcoin), oil: num(r.oil), toronto_home: num(r.toronto_home), fed_rate: num(r.fed_rate), treasury_10y: num(r.treasury_10y), inflation: num(r.inflation), gdp_growth: num(r.gdp_growth), unemployment: num(r.unemployment)}))};
     }
     const d = dash.data('yearly');
     if (d.status !== 'ok' || !Array.isArray(d.data)) return {status: d.status === 'ok' ? 'loading' : d.status};
-    return {status: 'ok', rows: d.data.map((r) => ({date: new Date(Date.UTC(r.year, 11, 31)), year: r.year, sp500: r.sp500, gold: r.gold, bitcoin: r.bitcoin, oil: r.oil, toronto_home: r.toronto_home, fed_rate: r.fed_rate, treasury_10y: r.treasury_10y, inflation: r.inflation}))};
+    return {status: 'ok', rows: d.data.map((r) => ({date: new Date(Date.UTC(r.year, 11, 31)), year: r.year, sp500: r.sp500, gold: r.gold, bitcoin: r.bitcoin, oil: r.oil, toronto_home: r.toronto_home, fed_rate: r.fed_rate, treasury_10y: r.treasury_10y, inflation: r.inflation, gdp_growth: r.gdp_growth, unemployment: r.unemployment}))};
   }
 
   // Price view: all series in ONE chart, each line stretched to its own range so every move shows.
@@ -712,7 +727,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
 })();
 </script>
 
-<p class="mk-foot">Data: S&amp;P 500 &amp; Bitcoin via Google Finance, gold via datasets/gold-prices, WTI oil via datasets/oil-prices (EIA), Fed funds rate, 10-year Treasury yield and CPI inflation via FRED (FEDFUNDS, GS10, CPIAUCNS); Toronto home price = TRREB MLS® average price, all home types, Greater Toronto Area, in Canadian dollars (monthly from 1996, added after TRREB publishes early the next month). The current month is open and live (Bitcoin &amp; gold every minute, S&amp;P 500 &amp; oil hourly) and closes to its final value when the month ends — see <a href="data/markets_monthly.csv">data/markets_monthly.csv</a>.</p>
+<p class="mk-foot">Data: S&amp;P 500 &amp; Bitcoin via Google Finance, gold via datasets/gold-prices, WTI oil via datasets/oil-prices (EIA), Fed funds rate, 10-year Treasury yield, CPI inflation, real GDP growth and unemployment via FRED (FEDFUNDS, GS10, CPIAUCNS, GDPC1, UNRATE; GDP is quarterly, shown on each month of its quarter); Toronto home price = TRREB MLS® average price, all home types, Greater Toronto Area, in Canadian dollars (monthly from 1996, added after TRREB publishes early the next month). The current month is open and live (Bitcoin &amp; gold every minute, S&amp;P 500 &amp; oil hourly) and closes to its final value when the month ends — see <a href="data/markets_monthly.csv">data/markets_monthly.csv</a>.</p>
 </div>
 <script>
 /* Live prices: Bitcoin and gold are fetched in the browser every minute and
@@ -734,7 +749,7 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
     let row = rows.find((r) => String(r.date).slice(0, 7) === ym);
     if (!row) {
       const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
-      row = {date: end, sp500: '', gold: '', bitcoin: '', oil: '', toronto_home: '', fed_rate: '', treasury_10y: '', inflation: ''};
+      row = {date: end, sp500: '', gold: '', bitcoin: '', oil: '', toronto_home: '', fed_rate: '', treasury_10y: '', inflation: '', gdp_growth: '', unemployment: ''};
       rows.push(row);
     }
     const parts = [];

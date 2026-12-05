@@ -11,6 +11,9 @@ Each source is optional: if one fails, its column keeps its previous values.
   Gold      datasets/gold-prices monthly average; current month = spot (gold-api.com)
   10-yr     FRED GS10 (monthly average); current month = average of daily DGS10 so far
   Inflation FRED CPIAUCNS, % change from the same month a year earlier (CPI-U, all items)
+  GDP       FRED GDPC1 (real GDP, quarterly), % change from the same quarter a year earlier;
+            each quarter's value is written to its three months
+  Jobless   FRED UNRATE, unemployment rate (%), monthly
   Toronto   TRREB Market Watch (monthly PDF), average price of all home types sold in the
             Greater Toronto Area, CAD. Filled once TRREB publishes, early the next month.
 
@@ -37,8 +40,8 @@ CSV_PATH = Path(__file__).resolve().parent.parent / "data" / "markets_monthly.cs
 OHLC_PATH = CSV_PATH.parent / "markets_ohlc.csv"
 START_YEAR = 1984
 OHLC_SYMBOLS = {"sp500": "^GSPC", "gold": "GC=F", "bitcoin": "BTC-USD", "oil": "CL=F"}
-COLS = ["date", "sp500", "gold", "bitcoin", "oil", "fed_rate", "treasury_10y", "inflation", "toronto_home"]
-RATE_COLS = {"fed_rate", "treasury_10y", "inflation"}
+COLS = ["date", "sp500", "gold", "bitcoin", "oil", "fed_rate", "treasury_10y", "inflation", "toronto_home", "gdp_growth", "unemployment"]
+RATE_COLS = {"fed_rate", "treasury_10y", "inflation", "gdp_growth", "unemployment"}
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={}&cosd={}"
 GOLD_MONTHLY = "https://raw.githubusercontent.com/datasets/gold-prices/main/data/monthly.csv"
 GOLD_SPOT = "https://api.gold-api.com/price/XAU"
@@ -176,6 +179,10 @@ def backfill(rows):
         attempt("treasury_10y", lambda: by_month(series(get(FRED.format("GS10", since))), "mean"))
     if needs("inflation"):
         attempt("inflation", lambda: cpi_yoy(series(get(FRED.format("CPIAUCNS", f"{START_YEAR - 1}-01-01")))))
+    if needs("gdp_growth"):
+        attempt("gdp_growth", lambda: gdp_yoy(series(get(FRED.format("GDPC1", f"{START_YEAR - 1}-01-01")))))
+    if needs("unemployment"):
+        attempt("unemployment", lambda: by_month(series(get(FRED.format("UNRATE", since))), "mean"))
     if needs("gold"):
         attempt("gold", lambda: by_month(series(get(GOLD_MONTHLY)), "mean"))
     cur = dt.date.today().isoformat()[:7]
@@ -193,6 +200,19 @@ def cpi_yoy(points):
         prev = f"{int(m[:4]) - 1:04d}{m[4:]}"
         if prev in idx and idx[prev]:
             out[m] = (v / idx[prev] - 1) * 100
+    return out
+
+
+def gdp_yoy(points):
+    """{YYYY-MM: % change in real GDP vs the same quarter a year earlier}, for all 3 months of each quarter."""
+    q = {d[:7]: v for d, v in points}  # quarter start month, e.g. 2026-07
+    out = {}
+    for m, v in q.items():
+        prev = f"{int(m[:4]) - 1:04d}{m[4:]}"
+        if prev in q and q[prev]:
+            y, mo = int(m[:4]), int(m[5:7])
+            for i in range(3):
+                out[f"{y:04d}-{mo + i:02d}"] = (v / q[prev] - 1) * 100
     return out
 
 
@@ -250,6 +270,15 @@ def main():
     except Exception as e:
         print(f"CPIAUCNS: skipped ({e})", file=sys.stderr)
         updates["inflation"] = {}
+
+    try:
+        gdp_start = dt.date(start.year - 2, 1, 1).isoformat()
+        updates["gdp_growth"] = {m: v for m, v in gdp_yoy(series(get(FRED.format("GDPC1", gdp_start)))).items() if m >= start.isoformat()[:7]}
+        print(f"GDPC1: {len(updates['gdp_growth'])} months")
+    except Exception as e:
+        print(f"GDPC1: skipped ({e})", file=sys.stderr)
+        updates["gdp_growth"] = {}
+    updates["unemployment"] = fred("UNRATE", "mean")
 
     gold = {}
     try:
