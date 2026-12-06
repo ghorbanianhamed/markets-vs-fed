@@ -11,6 +11,7 @@ Each source is optional: if one fails, its column keeps its previous values.
   Gold      datasets/gold-prices monthly average; current month = spot (gold-api.com)
   10-yr     FRED GS10 (monthly average); current month = average of daily DGS10 so far
   Inflation FRED CPIAUCNS, % change from the same month a year earlier (CPI-U, all items)
+  Home Depot Yahoo Finance HD, month-end close (split-adjusted, no dividends); current month live
   GDP       FRED GDPC1 (real GDP, quarterly), % change from the same quarter a year earlier;
             each quarter's value is written to its three months
   Jobless   FRED UNRATE, unemployment rate (%), monthly
@@ -39,8 +40,8 @@ from pathlib import Path
 CSV_PATH = Path(__file__).resolve().parent.parent / "data" / "markets_monthly.csv"
 OHLC_PATH = CSV_PATH.parent / "markets_ohlc.csv"
 START_YEAR = 1984
-OHLC_SYMBOLS = {"sp500": "^GSPC", "gold": "GC=F", "bitcoin": "BTC-USD", "oil": "CL=F"}
-COLS = ["date", "sp500", "gold", "bitcoin", "oil", "fed_rate", "treasury_10y", "inflation", "toronto_home", "gdp_growth", "unemployment"]
+OHLC_SYMBOLS = {"sp500": "^GSPC", "gold": "GC=F", "bitcoin": "BTC-USD", "oil": "CL=F", "home_depot": "HD"}
+COLS = ["date", "sp500", "gold", "bitcoin", "oil", "fed_rate", "treasury_10y", "inflation", "toronto_home", "gdp_growth", "unemployment", "home_depot"]
 RATE_COLS = {"fed_rate", "treasury_10y", "inflation", "gdp_growth", "unemployment"}
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={}&cosd={}"
 GOLD_MONTHLY = "https://raw.githubusercontent.com/datasets/gold-prices/main/data/monthly.csv"
@@ -179,6 +180,8 @@ def backfill(rows):
         attempt("treasury_10y", lambda: by_month(series(get(FRED.format("GS10", since))), "mean"))
     if needs("inflation"):
         attempt("inflation", lambda: cpi_yoy(series(get(FRED.format("CPIAUCNS", f"{START_YEAR - 1}-01-01")))))
+    if needs("home_depot"):
+        attempt("home_depot", lambda: {m: b[3] for m, b in yahoo_monthly("HD").items()})
     if needs("gdp_growth"):
         attempt("gdp_growth", lambda: gdp_yoy(series(get(FRED.format("GDPC1", f"{START_YEAR - 1}-01-01")))))
     if needs("unemployment"):
@@ -279,6 +282,12 @@ def main():
         print(f"GDPC1: skipped ({e})", file=sys.stderr)
         updates["gdp_growth"] = {}
     updates["unemployment"] = fred("UNRATE", "mean")
+    try:
+        updates["home_depot"] = {m: b[3] for m, b in yahoo_monthly("HD").items() if m >= start.isoformat()[:7]}
+        print(f"HD: {len(updates['home_depot'])} months")
+    except Exception as e:
+        print(f"HD: skipped ({e})", file=sys.stderr)
+        updates["home_depot"] = {}
 
     gold = {}
     try:
@@ -314,7 +323,7 @@ def main():
 
     # Open (current) month: latest live quote wins over the partial-month value.
     cur = today.isoformat()[:7]
-    for col, symbol in (("sp500", "^GSPC"), ("oil", "CL=F"), ("bitcoin", "BTC-USD")):
+    for col, symbol in (("sp500", "^GSPC"), ("oil", "CL=F"), ("bitcoin", "BTC-USD"), ("home_depot", "HD")):
         try:
             price = yahoo(symbol)
             if price > 0:
