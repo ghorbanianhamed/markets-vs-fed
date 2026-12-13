@@ -7,7 +7,7 @@ Each source is optional: if one fails, its column keeps its previous values.
   S&P 500   FRED SP500        last close of each month
   Bitcoin   FRED CBBTCUSD     last daily price of each month (Coinbase)
   Oil (WTI) FRED DCOILWTICO   monthly average of daily prices, $/barrel
-  Fed rate  FRED FEDFUNDS     monthly; current month = average of daily DFF so far
+  Fed rate  FRED FEDFUNDS     monthly; past months = monthly average; current month = latest daily DFF
   Gold      datasets/gold-prices monthly average; current month = spot (gold-api.com)
   10-yr     FRED GS10 (monthly average); current month = average of daily DGS10 so far
   Inflation FRED CPIAUCNS, % change from the same month a year earlier (CPI-U, all items)
@@ -260,8 +260,12 @@ def main():
     updates["sp500"] = fred("SP500", "last")
     updates["bitcoin"] = fred("CBBTCUSD", "last")
     updates["oil"] = fred("DCOILWTICO", "mean")
-    fed = fred("DFF", "mean")
-    fed.update(fred("FEDFUNDS", "mean"))  # official monthly figure wins where published
+    dff = fred("DFF", "last")
+    fed = dict(dff)
+    fed.update(fred("FEDFUNDS", "mean"))  # official monthly average wins for closed months
+    cur_month = today.isoformat()[:7]
+    if cur_month in dff:
+        fed[cur_month] = dff[cur_month]  # open month: the latest exact daily rate, not an average
     updates["fed_rate"] = fed
     t10 = fred("DGS10", "mean")
     t10.update(fred("GS10", "mean"))
