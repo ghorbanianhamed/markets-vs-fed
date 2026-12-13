@@ -52,7 +52,7 @@ An interactive dashboard comparing the S&P 500, gold, Bitcoin, US crude oil (WTI
 | US inflation | FRED `CPIAUCNS` (BLS CPI-U) | % change in consumer prices vs the same month a year earlier. October 2025 was never published (US government shutdown), so October 2026 has no year-on-year figure. |
 | US GDP growth | FRED `GDPC1` (BEA real GDP) | % change in inflation-adjusted GDP vs the same quarter a year earlier. Quarterly: each quarter's value is shown on its three months, and a quarter appears about a month after it ends. |
 | US unemployment | FRED `UNRATE` (BLS) | Unemployment rate (%), monthly. October 2025 was never published (US government shutdown). |
-| Fed funds rate | FRED `FEDFUNDS`, `DFF` | Effective federal funds rate (%): monthly average for past months; the current month shows the latest daily rate (`DFF`, published the next business day) |
+| Fed funds rate | FRED `FEDFUNDS`, `DFF`, `DFEDTARL`, `DFEDTARU` | The card shows the **target range** set by the Fed (e.g. 4.00–4.25%) and the **effective rate** (what banks actually pay, usually a little below the top of the range). The chart line is the effective rate: monthly average for past months, latest daily value (`DFF`, published the next business day) for the current month. |
 
 - The current month's values are month-to-date (gold: live spot price until the monthly average is published).
 - Yearly view uses each year's last month for prices and the yearly average for the Fed rate.

@@ -106,7 +106,7 @@ window.dash = (function () {
 <div class="mk-wrap">
   <header id="mk-head">
     <h1 class="mk-h1">Markets vs the Fed — S&amp;P 500, Gold, Bitcoin, Oil, Home Depot, Toronto Homes, Interest Rates, Inflation, GDP &amp; Jobs</h1>
-    <p class="mk-lede">$100 put in the S&amp;P 500 in <span data-draw="kv" data-k="sp500" data-f="since">—</span> is now worth $<b data-draw="kv" data-k="sp500" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=sp500">—</b>; in gold, $<b data-draw="kv" data-k="gold" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=gold">—</b>; and in Bitcoin since <span data-draw="kv" data-k="bitcoin" data-f="since">—</span>, $<b data-draw="kv" data-k="bitcoin" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=bitcoin">—</b>. In US oil (WTI), $<b data-draw="kv" data-k="oil" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=oil">—</b>; in Home Depot stock, $<b data-draw="kv" data-k="home_depot" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=home_depot">—</b>. The Fed funds rate is <b data-draw="kv" data-k="fed_rate" data-f="latest" data-source="kpi" data-field="latest" data-where="series=fed_rate">—</b>%, the 10-year Treasury yield <b data-draw="kv" data-k="treasury_10y" data-f="latest" data-source="kpi" data-field="latest" data-where="series=treasury_10y">—</b>% and inflation <b data-draw="kv" data-k="inflation" data-f="latest" data-source="kpi" data-field="latest" data-where="series=inflation">—</b>%. The US economy grew <b data-draw="kv" data-k="gdp_growth" data-f="latest" data-source="kpi" data-field="latest" data-where="series=gdp_growth">—</b>% over the past year and unemployment is <b data-draw="kv" data-k="unemployment" data-f="latest" data-source="kpi" data-field="latest" data-where="series=unemployment">—</b>%.</p>
+    <p class="mk-lede">$100 put in the S&amp;P 500 in <span data-draw="kv" data-k="sp500" data-f="since">—</span> is now worth $<b data-draw="kv" data-k="sp500" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=sp500">—</b>; in gold, $<b data-draw="kv" data-k="gold" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=gold">—</b>; and in Bitcoin since <span data-draw="kv" data-k="bitcoin" data-f="since">—</span>, $<b data-draw="kv" data-k="bitcoin" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=bitcoin">—</b>. In US oil (WTI), $<b data-draw="kv" data-k="oil" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=oil">—</b>; in Home Depot stock, $<b data-draw="kv" data-k="home_depot" data-f="growth100" data-source="kpi" data-field="growth100" data-where="series=home_depot">—</b>. The Fed’s target range is <b class="fed-target-text">—</b> (effective rate <b data-draw="kv" data-k="fed_rate" data-f="latest" data-source="kpi" data-field="latest" data-where="series=fed_rate">—</b>%), the 10-year Treasury yield <b data-draw="kv" data-k="treasury_10y" data-f="latest" data-source="kpi" data-field="latest" data-where="series=treasury_10y">—</b>% and inflation <b data-draw="kv" data-k="inflation" data-f="latest" data-source="kpi" data-field="latest" data-where="series=inflation">—</b>%. The US economy grew <b data-draw="kv" data-k="gdp_growth" data-f="latest" data-source="kpi" data-field="latest" data-where="series=gdp_growth">—</b>% over the past year and unemployment is <b data-draw="kv" data-k="unemployment" data-f="latest" data-source="kpi" data-field="latest" data-where="series=unemployment">—</b>%.</p>
     <p class="mk-live" id="mk-live" hidden><i></i><span id="mk-live-text"></span></p>
   </header>
 
@@ -142,9 +142,9 @@ window.dash = (function () {
       <div class="mk-sub"><span data-draw="kv" data-k="toronto_home" data-f="change_12m" data-source="kpi" data-field="change_12m" data-where="series=toronto_home">—</span> vs a year earlier · <span data-draw="kv" data-k="toronto_home" data-f="as_of">—</span></div>
     </div>
     <div class="mk-card" id="kpi-fed" data-c="fed_rate">
-      <h3>Fed funds rate</h3>
-      <div class="mk-big"><span data-draw="kv" data-k="fed_rate" data-f="latest" data-source="kpi" data-field="latest" data-where="series=fed_rate">—</span>%</div>
-      <div class="mk-sub"><span data-draw="kv" data-k="fed_rate" data-f="change_12m" data-source="kpi" data-field="change_12m" data-where="series=fed_rate">—</span> pts vs a year earlier · <span data-draw="kv" data-k="fed_rate" data-f="as_of">—</span></div>
+      <h3>Fed funds rate — target range</h3>
+      <div class="mk-big" id="fed-target" style="white-space:nowrap;font-size:1.3rem;line-height:2.1rem">—</div>
+      <div class="mk-sub">Effective <span data-draw="kv" data-k="fed_rate" data-f="latest" data-source="kpi" data-field="latest" data-where="series=fed_rate">—</span>% · <span data-draw="kv" data-k="fed_rate" data-f="change_12m" data-source="kpi" data-field="change_12m" data-where="series=fed_rate">—</span> pts vs a year earlier · <span data-draw="kv" data-k="fed_rate" data-f="as_of">—</span></div>
     </div>
     <div class="mk-card" id="kpi-t10" data-c="treasury_10y">
       <h3>10-year Treasury yield</h3>
@@ -877,7 +877,22 @@ document.querySelectorAll('input[data-series]').forEach((c) => c.addEventListene
   dash.onData(render);
 })();
 </script>
-<p class="mk-foot">Data: S&amp;P 500 &amp; Bitcoin via Google Finance, Home Depot (HD) month-end close via Yahoo Finance (split-adjusted, dividends not included), gold via datasets/gold-prices, WTI oil via datasets/oil-prices (EIA), Fed funds rate, 10-year Treasury yield, CPI inflation, real GDP growth and unemployment via FRED (FEDFUNDS, GS10, CPIAUCNS, GDPC1, UNRATE; GDP is quarterly, shown on each month of its quarter); Toronto home price = TRREB MLS® average price, all home types, Greater Toronto Area, in Canadian dollars (monthly from 1996, added after TRREB publishes early the next month). The current month is open and live (Bitcoin &amp; gold every minute, S&amp;P 500 &amp; oil hourly) and closes to its final value when the month ends — see <a href="data/markets_monthly.csv">data/markets_monthly.csv</a>.</p>
+<script>
+/* Fed target range (set by the FOMC) for the card and headline: latest month that has it. */
+(() => {
+  dash.onData(() => {
+    const rows = dash.rows('monthly');
+    if (!rows) return;
+    const r = [...rows].reverse().find((x) => x.fed_target_hi !== '' && x.fed_target_hi != null);
+    if (!r) return;
+    const lo = +r.fed_target_lo, hi = +r.fed_target_hi;
+    const txt = lo && lo !== hi ? lo.toFixed(2) + '–' + hi.toFixed(2) + '%' : hi.toFixed(2) + '%';
+    document.getElementById('fed-target').textContent = txt;
+    document.querySelectorAll('.fed-target-text').forEach((el) => { el.textContent = txt; });
+  });
+})();
+</script>
+<p class="mk-foot">Data: S&amp;P 500 &amp; Bitcoin via Google Finance, Home Depot (HD) month-end close via Yahoo Finance (split-adjusted, dividends not included), gold via datasets/gold-prices, WTI oil via datasets/oil-prices (EIA), Fed funds rate and target range (DFEDTARL/DFEDTARU), 10-year Treasury yield, CPI inflation, real GDP growth and unemployment via FRED (FEDFUNDS, GS10, CPIAUCNS, GDPC1, UNRATE; GDP is quarterly, shown on each month of its quarter); Toronto home price = TRREB MLS® average price, all home types, Greater Toronto Area, in Canadian dollars (monthly from 1996, added after TRREB publishes early the next month). The current month is open and live (Bitcoin &amp; gold every minute, S&amp;P 500 &amp; oil hourly) and closes to its final value when the month ends — see <a href="data/markets_monthly.csv">data/markets_monthly.csv</a>.</p>
 </div>
 <script>
 /* Live prices: Bitcoin and gold are fetched in the browser every minute and

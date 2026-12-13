@@ -7,6 +7,7 @@ Each source is optional: if one fails, its column keeps its previous values.
   S&P 500   FRED SP500        last close of each month
   Bitcoin   FRED CBBTCUSD     last daily price of each month (Coinbase)
   Oil (WTI) FRED DCOILWTICO   monthly average of daily prices, $/barrel
+  Fed target FRED DFEDTARL / DFEDTARU (target range set by the FOMC, last value of each month; DFEDTAR before Dec 2008)
   Fed rate  FRED FEDFUNDS     monthly; past months = monthly average; current month = latest daily DFF
   Gold      datasets/gold-prices monthly average; current month = spot (gold-api.com)
   10-yr     FRED GS10 (monthly average); current month = average of daily DGS10 so far
@@ -41,10 +42,11 @@ CSV_PATH = Path(__file__).resolve().parent.parent / "data" / "markets_monthly.cs
 OHLC_PATH = CSV_PATH.parent / "markets_ohlc.csv"
 START_YEAR = 1984
 OHLC_SYMBOLS = {"sp500": "^GSPC", "gold": "GC=F", "bitcoin": "BTC-USD", "oil": "CL=F", "home_depot": "HD"}
-COLS = ["date", "sp500", "gold", "bitcoin", "oil", "fed_rate", "treasury_10y", "inflation", "toronto_home", "gdp_growth", "unemployment", "home_depot"]
-RATE_COLS = {"fed_rate", "treasury_10y", "inflation", "gdp_growth", "unemployment"}
+COLS = ["date", "sp500", "gold", "bitcoin", "oil", "fed_rate", "treasury_10y", "inflation", "toronto_home", "gdp_growth", "unemployment", "home_depot", "fed_target_lo", "fed_target_hi"]
+RATE_COLS = {"fed_rate", "treasury_10y", "inflation", "gdp_growth", "unemployment", "fed_target_lo", "fed_target_hi"}
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={}&cosd={}"
 GOLD_MONTHLY = "https://raw.githubusercontent.com/datasets/gold-prices/main/data/monthly.csv"
+NYFED_EFFR = "https://markets.newyorkfed.org/api/rates/unsecured/effr/last/1.json"
 GOLD_SPOT = "https://api.gold-api.com/price/XAU"
 TRREB_PDF = "https://trreb.ca/wp-content/files/market-stats/market-watch/mw{:02d}{:02d}.pdf"
 TRREB_ROW = re.compile(r"(?:All TR?R?EB Areas|Grand Total|TR?R?EB Total)\s+([\d,]+)\s+\$([\d,]+)\s+\$([\d,]+)", re.I)
@@ -52,7 +54,7 @@ TRREB_ROW = re.compile(r"(?:All TR?R?EB Areas|Grand Total|TR?R?EB Total)\s+([\d,
 
 def get(url, raw=False):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (markets-vs-fed updater)"})
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with urllib.request.urlopen(req, timeout=30) as r:
         data = r.read()
     return data if raw else data.decode("utf-8")
 
@@ -182,6 +184,13 @@ def backfill(rows):
         attempt("inflation", lambda: cpi_yoy(series(get(FRED.format("CPIAUCNS", f"{START_YEAR - 1}-01-01")))))
     if needs("home_depot"):
         attempt("home_depot", lambda: {m: b[3] for m, b in yahoo_monthly("HD").items()})
+    if needs("fed_target_hi"):
+        def target(sid):
+            old = by_month(series(get(FRED.format("DFEDTAR", since))), "last")  # single target until Dec 2008
+            old.update(by_month(series(get(FRED.format(sid, "2008-12-01"))), "last"))
+            return old
+        attempt("fed_target_lo", lambda: target("DFEDTARL"))
+        attempt("fed_target_hi", lambda: target("DFEDTARU"))
     if needs("gdp_growth"):
         attempt("gdp_growth", lambda: gdp_yoy(series(get(FRED.format("GDPC1", f"{START_YEAR - 1}-01-01")))))
     if needs("unemployment"):
@@ -267,6 +276,21 @@ def main():
     if cur_month in dff:
         fed[cur_month] = dff[cur_month]  # open month: the latest exact daily rate, not an average
     updates["fed_rate"] = fed
+    updates["fed_target_lo"] = fred("DFEDTARL", "last")
+    updates["fed_target_hi"] = fred("DFEDTARU", "last")
+    # The New York Fed publishes the effective rate and target range each morning, often
+    # before FRED has it (and FRED can be slow): its latest day wins for the open month.
+    try:
+        x = json.loads(get(NYFED_EFFR))["refRates"][0]
+        day, rate = x["effectiveDate"], float(x["percentRate"])
+        lo, hi = float(x["targetRateFrom"]), float(x["targetRateTo"])
+        if day[:7] == cur_month:
+            updates["fed_rate"][cur_month] = rate
+            updates["fed_target_lo"][cur_month] = lo
+            updates["fed_target_hi"][cur_month] = hi
+        print(f"NY Fed EFFR {day}: {rate} (target {lo}-{hi})")
+    except Exception as e:
+        print(f"NY Fed EFFR: skipped ({e})", file=sys.stderr)
     t10 = fred("DGS10", "mean")
     t10.update(fred("GS10", "mean"))
     updates["treasury_10y"] = t10
