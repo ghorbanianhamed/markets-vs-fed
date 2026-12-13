@@ -16,6 +16,9 @@ Each source is optional: if one fails, its column keeps its previous values.
   GDP       FRED GDPC1 (real GDP, quarterly), % change from the same quarter a year earlier;
             each quarter's value is written to its three months
   Jobless   FRED UNRATE, unemployment rate (%), monthly
+  Canada CPI Statistics Canada table 18-10-0004-01 (vector v41690973, all-items CPI),
+            % change from the same month a year earlier
+  Fallbacks  if FRED fails: BLS API for US CPI and unemployment; Yahoo ^TNX for the 10-year yield
   Toronto   TRREB Market Watch (monthly PDF), average price of all home types sold in the
             Greater Toronto Area, CAD. Filled once TRREB publishes, early the next month.
 
@@ -42,18 +45,26 @@ CSV_PATH = Path(__file__).resolve().parent.parent / "data" / "markets_monthly.cs
 OHLC_PATH = CSV_PATH.parent / "markets_ohlc.csv"
 START_YEAR = 1984
 OHLC_SYMBOLS = {"sp500": "^GSPC", "gold": "GC=F", "bitcoin": "BTC-USD", "oil": "CL=F", "home_depot": "HD"}
-COLS = ["date", "sp500", "gold", "bitcoin", "oil", "fed_rate", "treasury_10y", "inflation", "toronto_home", "gdp_growth", "unemployment", "home_depot", "fed_target_lo", "fed_target_hi"]
-RATE_COLS = {"fed_rate", "treasury_10y", "inflation", "gdp_growth", "unemployment", "fed_target_lo", "fed_target_hi"}
+COLS = ["date", "sp500", "gold", "bitcoin", "oil", "fed_rate", "treasury_10y", "inflation", "toronto_home", "gdp_growth", "unemployment", "home_depot", "fed_target_lo", "fed_target_hi", "canada_inflation"]
+RATE_COLS = {"fed_rate", "treasury_10y", "inflation", "gdp_growth", "unemployment", "fed_target_lo", "fed_target_hi", "canada_inflation"}
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={}&cosd={}"
 GOLD_MONTHLY = "https://raw.githubusercontent.com/datasets/gold-prices/main/data/monthly.csv"
 NYFED_EFFR = "https://markets.newyorkfed.org/api/rates/unsecured/effr/last/1.json"
+STATCAN = ("https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorByReferencePeriodRange"
+           "?vectorIds=%2241690973%22&startRefPeriod={}&endReferencePeriod={}")
+BLS = "https://api.bls.gov/publicAPI/v2/timeseries/data/"
 GOLD_SPOT = "https://api.gold-api.com/price/XAU"
 TRREB_PDF = "https://trreb.ca/wp-content/files/market-stats/market-watch/mw{:02d}{:02d}.pdf"
 TRREB_ROW = re.compile(r"(?:All TR?R?EB Areas|Grand Total|TR?R?EB Total)\s+([\d,]+)\s+\$([\d,]+)\s+\$([\d,]+)", re.I)
 
 
-def get(url, raw=False):
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (markets-vs-fed updater)"})
+def get(url, raw=False, data=None):
+    # FRED stalls requests that look like a browser but are not one; a plain client name works.
+    ua = "curl/8.5.0" if "stlouisfed.org" in url else "Mozilla/5.0 (markets-vs-fed updater)"
+    headers = {"User-Agent": ua}
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, headers=headers, data=data)
     with urllib.request.urlopen(req, timeout=30) as r:
         data = r.read()
     return data if raw else data.decode("utf-8")
@@ -191,6 +202,8 @@ def backfill(rows):
             return old
         attempt("fed_target_lo", lambda: target("DFEDTARL"))
         attempt("fed_target_hi", lambda: target("DFEDTARU"))
+    if needs("canada_inflation"):
+        attempt("canada_inflation", lambda: canada_cpi_yoy(f"{START_YEAR - 1}-01-01"))
     if needs("gdp_growth"):
         attempt("gdp_growth", lambda: gdp_yoy(series(get(FRED.format("GDPC1", f"{START_YEAR - 1}-01-01")))))
     if needs("unemployment"):
@@ -225,6 +238,26 @@ def gdp_yoy(points):
             y, mo = int(m[:4]), int(m[5:7])
             for i in range(3):
                 out[f"{y:04d}-{mo + i:02d}"] = (v / q[prev] - 1) * 100
+    return out
+
+
+def canada_cpi_yoy(since):
+    """{YYYY-MM: Canada CPI inflation, % vs a year earlier} from Statistics Canada."""
+    end = dt.date.today().replace(day=1).isoformat()
+    res = json.loads(get(STATCAN.format(since, end)))[0]["object"]["vectorDataPoint"]
+    return cpi_yoy([(p["refPer"], float(p["value"])) for p in res if p.get("value") is not None])
+
+
+def bls(series_id, first_year):
+    """{YYYY-MM: value} for a BLS series (no key needed; used only if FRED fails)."""
+    body = json.dumps({"seriesid": [series_id], "startyear": str(first_year), "endyear": str(dt.date.today().year)}).encode()
+    res = json.loads(get(BLS, data=body))
+    if res.get("status") != "REQUEST_SUCCEEDED":
+        raise ValueError(res.get("message"))
+    out = {}
+    for p in res["Results"]["series"][0]["data"]:
+        if p["period"].startswith("M") and p["period"] != "M13" and p["value"] not in ("-", ""):
+            out[f"{p['year']}-{p['period'][1:]}"] = float(p["value"])
     return out
 
 
@@ -291,16 +324,36 @@ def main():
         print(f"NY Fed EFFR {day}: {rate} (target {lo}-{hi})")
     except Exception as e:
         print(f"NY Fed EFFR: skipped ({e})", file=sys.stderr)
-    t10 = fred("DGS10", "mean")
-    t10.update(fred("GS10", "mean"))
-    updates["treasury_10y"] = t10
+    dgs10 = fred("DGS10", "last")
+    t10 = dict(dgs10)
+    t10.update(fred("GS10", "mean"))  # official monthly average for closed months
+    if cur_month in dgs10:
+        t10[cur_month] = dgs10[cur_month]  # open month: latest daily yield (live quote below wins)
     try:
-        cpi_start = dt.date(start.year - 1, start.month, 1).isoformat()
-        updates["inflation"] = {m: v for m, v in cpi_yoy(series(get(FRED.format("CPIAUCNS", cpi_start)))).items() if m >= start.isoformat()[:7]}
+        t10[cur_month] = yahoo("^TNX")  # CBOE 10-year yield index, in %
+        print(f"^TNX live: {t10[cur_month]}")
+    except Exception as e:
+        print(f"^TNX live: skipped ({e})", file=sys.stderr)
+    updates["treasury_10y"] = t10
+    cpi_start = dt.date(start.year - 1, start.month, 1)
+    keep = lambda d: {m: v for m, v in d.items() if m >= start.isoformat()[:7]}
+    try:
+        updates["inflation"] = keep(cpi_yoy(series(get(FRED.format("CPIAUCNS", cpi_start.isoformat())))))
         print(f"CPIAUCNS: {len(updates['inflation'])} months")
     except Exception as e:
-        print(f"CPIAUCNS: skipped ({e})", file=sys.stderr)
-        updates["inflation"] = {}
+        print(f"CPIAUCNS: skipped ({e}); trying BLS", file=sys.stderr)
+        try:
+            updates["inflation"] = keep(cpi_yoy(sorted((f"{m}-01", v) for m, v in bls("CUUR0000SA0", cpi_start.year).items())))
+            print(f"BLS CPI: {len(updates['inflation'])} months")
+        except Exception as e2:
+            print(f"BLS CPI: skipped ({e2})", file=sys.stderr)
+            updates["inflation"] = {}
+    try:
+        updates["canada_inflation"] = keep(canada_cpi_yoy(cpi_start.isoformat()))
+        print(f"Canada CPI: {len(updates['canada_inflation'])} months")
+    except Exception as e:
+        print(f"Canada CPI: skipped ({e})", file=sys.stderr)
+        updates["canada_inflation"] = {}
 
     try:
         gdp_start = dt.date(start.year - 2, 1, 1).isoformat()
@@ -310,6 +363,12 @@ def main():
         print(f"GDPC1: skipped ({e})", file=sys.stderr)
         updates["gdp_growth"] = {}
     updates["unemployment"] = fred("UNRATE", "mean")
+    if not updates["unemployment"]:
+        try:
+            updates["unemployment"] = {m: v for m, v in bls("LNS14000000", start.year).items() if m >= start.isoformat()[:7]}
+            print(f"BLS unemployment: {len(updates['unemployment'])} months")
+        except Exception as e:
+            print(f"BLS unemployment: skipped ({e})", file=sys.stderr)
     try:
         updates["home_depot"] = {m: b[3] for m, b in yahoo_monthly("HD").items() if m >= start.isoformat()[:7]}
         print(f"HD: {len(updates['home_depot'])} months")
